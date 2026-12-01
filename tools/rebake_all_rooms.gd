@@ -42,6 +42,11 @@ func _world_paths() -> Array[String]:
 	directory.list_dir_begin()
 	var entry := directory.get_next()
 	while not entry.is_empty():
+		# Generated-only worlds (the solver benchmark) have no authored source
+		# rooms, so a rebake cannot touch them.
+		if entry == "benchmark_world.tres":
+			entry = directory.get_next()
+			continue
 		if entry.ends_with(".tres") and not entry.ends_with("_stack.tres") and entry != "world_catalog.tres":
 			paths.append(WORLD_DIRECTORY.path_join(entry))
 		entry = directory.get_next()

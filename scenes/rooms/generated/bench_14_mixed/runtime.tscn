@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/platformer_kit/world/entities/spawn_point.gd" id="1_cgyti"]
+
+[node name="bench_14_mixed" type="Node2D" unique_id=690571843]
+
+[node name="start" type="Marker2D" parent="." unique_id=2058202593]
+position = Vector2(16, 152)
+script = ExtResource("1_cgyti")
+spawn_id = "start"
+
+[node name="goal" type="Marker2D" parent="." unique_id=917610338]
+position = Vector2(288, 64)
+script = ExtResource("1_cgyti")
+spawn_id = "goal"

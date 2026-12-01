@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="RoomData" format=3 uid="uid://c0gtcs4hwuy77"]
 
-[ext_resource type="Script" path="res://addons/platformer_kit/world/data/room_data.gd" id="1_pijej"]
+[ext_resource type="Script" uid="uid://iffewvgc6ofw" path="res://addons/platformer_kit/world/data/room_data.gd" id="1_pijej"]
 
 [resource]
 script = ExtResource("1_pijej")
@@ -8,7 +8,7 @@ room_id = "room_04_00"
 display_name = "Klotski Puzzle Room"
 scene_path = "res://scenes/rooms/generated/room_04_00/runtime.tscn"
 source_scene_path = "res://scenes/levels/the_world/room_04_00.tscn"
-source_fingerprint = "6b7dbba190576f99367803b5f1c09069227d25c6bc3af60823fa9b661a0e4310"
+source_fingerprint = "492ee268dd6f96d24d5409ca55798cf2c04a3c70071ee30966f828e189a5ec8a"
 terrain_scene_path = "res://scenes/rooms/generated/room_04_00/terrain.tscn"
 entrance_ids = PackedStringArray()
 spawn_ids = PackedStringArray("start")

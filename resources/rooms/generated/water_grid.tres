@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="RoomData" format=3 uid="uid://bmvcgy1lwimkp"]
 
-[ext_resource type="Script" path="res://addons/platformer_kit/world/data/room_data.gd" id="1_t7y7n"]
+[ext_resource type="Script" uid="uid://iffewvgc6ofw" path="res://addons/platformer_kit/world/data/room_data.gd" id="1_t7y7n"]
 
 [resource]
 script = ExtResource("1_t7y7n")
@@ -8,7 +8,7 @@ room_id = "water_grid"
 display_name = "栅格流体"
 scene_path = "res://scenes/rooms/generated/water_grid/runtime.tscn"
 source_scene_path = "res://scenes/levels/test_world/water_grid.tscn"
-source_fingerprint = "7ddb85d4662587a47170151e035bbeb91a08961fb9d1e691e7f7cf4622a95b5e"
+source_fingerprint = "1ac10ea40899d809860006f96e143836d53bbf17d51db6dedc90e5b82cf6db89"
 terrain_scene_path = "res://scenes/rooms/generated/water_grid/terrain.tscn"
 entrance_ids = PackedStringArray()
 spawn_ids = PackedStringArray("start")

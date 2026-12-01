@@ -40,8 +40,9 @@ that anything can implement, or you can drive the fields manually.
 | Node | Role |
 | :--- | :--- |
 | `WaterField` | Owns the pools of one room, the water quad, the simulated falling streams and splash requests. |
-| `WaterGrid` | Owns the 2D cell fluid of one room: the cell texture, the surface quad, the room scan. |
-| `FluidRegion` | Room marker: rectangle that starts filled with water; walls inside it remove volume. |
+| `WaterGrid` | Owns the 2D cell fluid of one room: the cell texture, the surface quad, the room scan. It is also the room's water facade: it answers swimming queries for `StaticWater` blocks even when no cell fluid is running. |
+| `FluidRegion` | Room marker: rectangle that starts filled with water; walls inside it remove volume. The water flows and settles. |
+| `StaticWater` | Room marker: a rectangle of water that never moves, falls or spreads — place it anywhere, including in mid-air. Answers the swimming, drone and splash queries through `WaterGrid`. |
 | `Atmosphere` | Owns the gas field of one room, the gas quad, vents, lights and the GPU pipeline. |
 | `WaterBasin` | Room marker: pool rectangle; its top edge is the initial surface. |
 | `WaterGate` | Room marker: holds water back until opened. |
@@ -119,6 +120,54 @@ water_field.request_splash(world_x, impact_speed)   # hero entered the pool
 water_field.get_surface_y_at(world_x)               # for buoyancy
 water_field.is_ready()
 ```
+
+### Two passes: the body and the submerged overlay
+
+The hero draws at z 10, so a single water quad at z 1 is always *behind* him and a
+swimmer looks like he is standing in front of the pool. Every water renderer here
+therefore builds **two quads of the same surface**:
+
+| Pass | z | What it draws |
+| --- | --- | --- |
+| body | 1 | The water itself, behind the hero: depth bands, caustics, foam, ripples. |
+| overlay | 11 | Only what is *below* the surface, in front of the hero: a translucent blue tint that gets stronger with depth, plus the bright waterline (1 px crest + a short foam band above it) that crosses his body. Both passes read the same surface texture and run the same shader, with `overlay_pass` switching the final colour, so the line the hero crosses is exactly the line the body draws. |
+
+The overlay sits above the light pass (z 8), so it cannot rely on being darkened:
+it samples the same room light map itself (`light_ready`), which keeps a dark pool
+from getting a glowing white waterline. A body with no light map (a `StaticWater`
+block placed by itself) runs the overlay at full strength.
+
+The painted look is shared by all three renderers through
+`runtime/water/water_look.gdshaderinc`: four flat depth bands with a dithered
+seam (a smooth ramp reads as a blur at 320x180), a 1 px darker contact edge
+against walls and the floor, a drifting 1-2 px caustic web, one-pixel surface
+sparkles and sparse deep motes. Tune the four palette colours and the overlay
+alpha on the node/script; `tests/world/test_water_rendering.gd` checks that the
+two passes stay welded together (same texture, same shader, same light and ripple
+uniforms).
+
+The overlay's `OVERLAY_Z` is 11: any custom controlled character must stay below
+it, or it will draw in front of the water again.
+
+### Static water (`StaticWater`)
+
+Place a `StaticWater` node anywhere under `RoomContent/Entities` and that rectangle
+is water: it never falls, never spreads and never spills, so a block can hang in
+mid-air, sit against a wall, or be stacked into stairs. Size comes from
+`size_cells` (8 px cells); the body is drawn by its own shader with an undulating
+surface, depth bands and drifting caustics, and animates in the editor too.
+
+`WaterGrid` collects the bodies on room entry and answers for them, so
+`is_ready()`, `is_water_at()`, `get_surface_y_at_point()`,
+`get_flow_velocity_at_point()` and `request_splash_at()` all work in a room with no
+`FluidRegion` at all — and a static-only room never pays for a simulation (no
+cells, no step, no texture upload). The query is exact: a point below a floating
+block is dry, and the block reports no flow, so a swimmer is not pushed.
+
+A room can mix both kinds, as long as the blocks and the regions do not overlap;
+`StaticWater._get_configuration_warnings()` reports the overlap. Use `FluidRegion`
+only when the water has to flow. `docs/systems/water-authoring.md` has the unit
+table, the placement walkthrough and the gotchas.
 
 | WaterField parameter | Default | Meaning |
 | :--- | :--- | :--- |

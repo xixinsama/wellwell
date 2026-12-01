@@ -124,6 +124,36 @@ atmosphere.refresh_vents()
 
 水面高度纹理每 30Hz 上传一次（模拟仍是 120Hz）；上传会强制 GPU 同步，持续流动的三池级联在 60fps 下也能保持稳定。
 
+## 水体绘制：两层，一层在水前
+
+三种水（`WaterField` 的水面 quad、`WaterGrid` 的细胞表面、`StaticWater` 的水块）都画**两遍同一个表面**：
+
+| 层 | z | 画什么 |
+| :--- | :--- | :--- |
+| **水体层** `WaterSurface` / `WaterGridSurface` / `Body` | 1 | 玩家身后。水的体积、波纹、泡沫、色阶、焦散都在这层。 |
+| **没入层** `WaterSurfaceOverlay` / `WaterGridSurfaceOverlay` / `Overlay` | 11 | 玩家身前。只画水面以下的像素：水色压暗、偏蓝，越深越明显；水面线（1px 亮线 + 上方 1~2px 泡沫带）横过身体，入水/跳水时能明确看到"穿过水面"。 |
+
+两遍跑同一个 shader、读同一份水面数据（列纹理 / 细胞纹理），`overlay_pass = 1` 只切换最后一段颜色，所以没入层的水面线和水体层严格重合，不会漂移。`tests/world/test_water_rendering.gd` 守住这一点：两层材质必须引用同一个纹理、同一个 shader，并且共享光照、涟漪参数。
+
+没入层排在暗部（z 8）之后，`LightShade` 不会再乘它，所以着色器用同一张光图自己算亮度（`light_ready` + 光图亮度）：暗处的水色和水面线会一起变暗，不会在暗池子里发白光。
+
+外观由 `water_look.gdshaderinc` 统一提供，三种水体共用：
+
+- **4 段深度色阶**（浅 / 中 / 深 / 渊）代替连续渐变，段与段之间用 30% 的抖动过渡，边界沿 x 有 5px 的低频摆动，所以一池水看起来是"分层的水"，不是一块模糊的蓝色；
+- **1px 接触暗边**：贴墙、贴底的一列像素压暗 12~16%，这是水体有厚度的关键；
+- **焦散网**：两场漂移噪声的等值线，只有 1~2px 宽，越靠近水面越亮、到底部消失；
+- **水面碎光**：稀疏的 1px 高光点，按光图明暗闪烁；
+- **深水微光**：深半部极少量（0.5%）缓慢上浮的亮点。
+
+调参入口：
+
+| 想改什么 | 在哪改 |
+| :--- | :--- |
+| 水色四段 | `WaterField` / `WaterGrid` 脚本顶部的 `SHALLOW/MID/DEEP/ABYSS` 常量；`StaticWater` 是 Inspector 的 `shallow/mid/deep/abyss_color` |
+| 入水后有多"蓝" | `OVERLAY_SHALLOW` / `OVERLAY_DEEP` 的 alpha（默认 0.34 / 0.58，再乘光照），三种水体各自的常量 |
+| 焦散 / 泡沫 / 碎光 | `caustic_strength`（`WaterField` 在材质里、`WaterGrid` / `StaticWater` 是导出参数） |
+| 没入层的 z | `OVERLAY_Z`（默认 11）：**任何自定义可控角色的 z_index 必须低于它**，否则人物又会画在水前面 |
+
 ## hero 在水里
 
 `PlayerWaterMotion` 与 `LadderMotionComponent2D` 同一套组合方式：`PlayerController` 先问它，接管则跳过梯子和马达。

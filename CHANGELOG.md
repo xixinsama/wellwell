@@ -6,6 +6,42 @@ All notable Platformer Kit changes are recorded here. The project follows Semant
 
 ### Added
 
+- **Drone** (`scenes/world/drone.tscn`, `game/drone/`): a second controllable body.
+  Hold `interact` for 0.55 s to pop it out four tiles above the player and hand it
+  the camera and the movement input (the player is locked and parked); hold again
+  to recall it, or short-press to switch between the two while it stays parked
+  where it was left. It has no gravity, collides with terrain, is refused by water
+  (`is_water_at` injected as a duck-typed blocker so the kit stays free of
+  `fluid_kit`), and its parked pose is written into the save under the `drone`
+  entity key so it reappears in place when the player walks back into that room.
+  Handling is exported: `max_speed`, `acceleration`, `friction`, `body_radius`,
+  `hover_bob`. `DroneLink` holds the pure state machine; `DroneMotion` the pure
+  physics.
+- **Foreground sheets** (`game/world/foreground_sheet.gd`,
+  `game/shaders/foreground_cutout.gdshader`): pixel curtains that draw in front
+  of the hero — falling water and drifting sand — with a circular hole punched
+  around the player and a 4x4 Bayer dither ring 8 times a second re-rolled, so
+  the hole reads as a shimmering edge instead of a hard circle. The curtain is
+  built from falling vertical dashed lines: sand is a 1 px line every 2 px with a
+  2 px/2 px dash, water is a 1 px line every 6 px with a 16 px/16 px dash, and
+  every line has its own start offset and its own speed, so the lines fall in
+  waves instead of marching down as one wall. Water adds two more layers: a dense
+  grain tier whose dash phase rides a sine wave across the sheet, and a long
+  horizontal wave that pushes the whole pattern one pixel sideways and travels
+  downward with the water. The curtain is a field of independent strands, not a
+  displaced copy of what is behind it, so the player behind the water is never
+  warped.
+- **Wide-room backdrop parallax** (`game/world/backdrop_parallax.gd`): a
+  multi-chunk room now gets a tiled base plate plus two haze layers that scroll
+  at 0.6x and 0.35x of the camera delta. One-screen rooms keep exactly one
+  opaque plate and never write an offset.
+- **Static water** (`addons/fluid_kit/runtime/water/static_water.gd`): a rectangle
+  of water that never moves. Place it anywhere — against a wall, stacked, or in
+  mid-air — and it stays exactly there, because nothing is simulated. `WaterGrid`
+  answers the swimming, drone-blocking and splash queries for it, so a room built
+  only from static blocks has no cell fluid, no step and no texture upload, yet the
+  player still swims. The body draws itself with an undulating surface, a depth
+  gradient and drifting caustics, and previews in the editor.
 - Celeste-style movement rules: run acceleration with over-speed friction,
   variable jump with apex half gravity, dash freeze/end speed/dash-attack
   window, no-grab wall grab/climb/stamina, wall jump/climb jump conversion,
@@ -25,6 +61,25 @@ All notable Platformer Kit changes are recorded here. The project follows Semant
   dash-jump speed-cap demo. `Ctrl+R` records/stops, `Ctrl+P` plays/stops, and
   `Ctrl+S` saves; the original `F5`-`F12` shortcuts remain. The TAS status panel
   now lives in the HUD-space debug overlay, outside the gameplay SubViewport.
+- Auto route: `character/autopilot/` plans a frame-accurate route over the live
+  room collision (8 px footholds, ladders, wall grabs) with jumps, the
+  eight-direction dash, dash-jump, jump-dash, wall climb and wall jump, and
+  replays it through the character input seam. Tile one-way platforms are read
+  from their collision polygons and modelled as pass-through-from-below surfaces.
+  The search runs on a `WorkerThreadPool` task so the game keeps rendering while
+  it plans, simulated legs are cached between plans (a replan is ~2 ms instead of
+  ~100 ms), and only abilities the character actually owns are planned. The room
+  is scanned in slices with a visible sweep, and only when the tool is opened —
+  entering or leaving a room never rebuilds it. The raster, simulator and planner
+  are behind an owner-counted lock (`autopilot_lock.gd`), so a playtest or editor
+  probe cannot simulate over a running search; the tool exposes `get_lock_state()`
+  and `try_simulate()` for that. `F4` in the shipped game opens the picker
+  (`docs/systems/auto-route.md`).
+- Benchmark: `tools/benchmark/` plans 16 solver rooms with two waypoints each,
+  per-room dash/climb permissions and per-room frame budgets, reporting pass/fail,
+  route length and mean landing clearance (`docs/benchmark.md`). The planner also
+  gained an opt-in stability cost that prefers landings with head and elbow room;
+  the benchmark measures the trade-off and it stays off by default.
 - World-centric terrain: each world now owns one authored terrain scene
   (`scenes/worlds/<world_id>/terrain.tscn`) edited with the normal Godot TileMap
   tools; **Sync Terrain** slices it into per-room runtime terrain and re-bakes the
@@ -129,6 +184,43 @@ All notable Platformer Kit changes are recorded here. The project follows Semant
 
 ### Fixed
 
+- The room camera drifted one or two pixels inside a one-chunk room. It measured
+  its own slack from the gameplay `SubViewport` (322x182) instead of the safe
+  320x180 frame, and it decided "one screen" by comparing the room rect against
+  320x180 — but a room rect is 8 px cell-snapped, so a one-chunk room is 320x184
+  on an even chunk row and 320x176 on an odd one. Every even-row one-chunk room
+  therefore took the multi-screen path and spent the SubViewport's 2 px bleed
+  border on camera travel (`y` landed on 91 / 92 / 93 instead of a fixed centre).
+  `PixelCamera2D` now composes `frame_size` (the safe frame, never the viewport)
+  and derives its page count from the room's chunk span: a one-chunk room is
+  locked to the room's content centre, and an n-chunk room pans exactly
+  `(n - 1)` chunks, so a 2x1 room moves 480 -> 800 and a 1x2 room 90 -> 270.
+- The drone forgot where it was parked, or came back at the wrong spot, for three
+  separate reasons: every room change re-read the save and dragged the drone back
+  to the last written position; activating a save slot commits the snapshot
+  *before* the world starts, and the relay's commit handler overwrote a parked
+  drone with `{deployed: false}`; and a save taken while flying stored the
+  position from the last control switch. The relay now restores exactly once per
+  session (retrying until a snapshot exists), only ever writes a drone that is
+  actually out (recalls write the stowed state explicitly), and captures the live
+  pose on `snapshot_committing`. A parked drone also stops running physics, so
+  `move_and_slide` can no longer push it out of a wall a few pixels per frame.
+- Short-press switching into a drone that was parked in the same room did
+  nothing: the relay asked the drone's own `is_deployed()` flag, which a
+  room-mismatch restore had already cleared. It now derives "is the drone in this
+  room" from the live position through `WorldRuntime.get_room_id_at()`.
+- The hold ring hovered below the actor instead of above it: its screen mapping
+  multiplied the ring's own canvas transform into the chain, so the target
+  depended on the position being computed.
+- The player's water component stayed bound to whichever field it resolved first:
+  it only re-resolved when the field node died, so a hero that booted in a room
+  without water kept the 1D field for the whole session and never swam in a room
+  whose water lives in the grid (static water included). It now re-resolves when
+  the bound field is no longer ready for the current room.
+- The drone no longer flies through water: the "already submerged, stop
+  blocking so it cannot get stuck" escape hatch was testing the four body probes
+  instead of the centre, so a probe touching the surface disabled blocking and
+  the drone crossed the whole pool.
 - CRT pass is now pixel-aligned: samples snap to window pixel centres, the
   scanline phase comes from the integer-scaled game grid (`screen_pixels`,
   `grid_origin`, `pixel_scale` pushed by `CrtOverlay`), and the window uses
@@ -193,6 +285,12 @@ All notable Platformer Kit changes are recorded here. The project follows Semant
 
 ### Removed
 
+- Removed `WaterSource` and `WaterDrain`. Building water by injecting volume at one
+  point and deleting it at another is gone: place a `StaticWater` block where the
+  water should be (it can hang in mid-air), or a `FluidRegion` when it has to flow.
+  `room_00_00` now shows both a floating block and a floor pool. The source/drain
+  gizmos, the `implicit_region_cells` fallback in `WaterGrid` and the three tests
+  that covered them are gone with them.
 - Removed `game/world/fog_door.gd` and its unused `door_id` export; migrate
   room overrides to the component prefab (`MIGRATION.md`).
 - Removed `PingPongMotionComponent2D`; migrate authored platforms to `WaypointMotionComponent2D`.

@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/platformer_kit/world/entities/spawn_point.gd" id="1_7aq5q"]
+
+[node name="bench_08_wall_jump" type="Node2D" unique_id=1619184066]
+
+[node name="start" type="Marker2D" parent="." unique_id=2079275428]
+position = Vector2(120, 152)
+script = ExtResource("1_7aq5q")
+spawn_id = "start"
+
+[node name="goal" type="Marker2D" parent="." unique_id=268667343]
+position = Vector2(96, 64)
+script = ExtResource("1_7aq5q")
+spawn_id = "goal"

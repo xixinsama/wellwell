@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="RoomData" format=3 uid="uid://b2yiakc6ln8rh"]
 
-[ext_resource type="Script" path="res://addons/platformer_kit/world/data/room_data.gd" id="1_5dpln"]
+[ext_resource type="Script" uid="uid://iffewvgc6ofw" path="res://addons/platformer_kit/world/data/room_data.gd" id="1_5dpln"]
 
 [resource]
 script = ExtResource("1_5dpln")
@@ -8,7 +8,7 @@ room_id = "main_room_02_00"
 display_name = "main_room_02_00"
 scene_path = "res://scenes/rooms/generated/main_room_02_00/runtime.tscn"
 source_scene_path = "res://scenes/levels/main_world/room_02_00.tscn"
-source_fingerprint = "1075e6f40c575e9022c65efca4cb1527c44c8d1786b454e69c8113098c0e8033"
+source_fingerprint = "cd58fb198f16ec82628c4f71a0ba2f2260893f206308fb4bc0dac6054f07d3d0"
 terrain_scene_path = "res://scenes/rooms/generated/main_room_02_00/terrain.tscn"
 entrance_ids = PackedStringArray()
 spawn_ids = PackedStringArray("start")

@@ -10,9 +10,13 @@ extends Node2D
 ## SolidTiles, so a wall placed inside a region simply takes its volume away.
 ##
 ## Bound through WorldSession.register_room_extension, like WaterField, and inert
-## in a room without FluidRegion markers. The grid runs at a fixed rate, sleeps
-## when it comes to rest, uploads its texture at 30 Hz and joins the
-## "water_field" group, so PlayerWaterMotion can swim in it without changes.
+## in a room without FluidRegion markers or static bodies. The grid runs at a
+## fixed rate, sleeps when it comes to rest, uploads its texture at 30 Hz and joins
+## the "water_field" group, so PlayerWaterMotion can swim in it without changes.
+##
+## StaticWater bodies are collected on room entry and answered here as well: they
+## are not simulated (they never fall or spread) but the swimming, drone and splash
+## queries have to see them, and this node is the room's single water facade.
 
 signal splash_requested(world_position: Vector2, power: float)
 
@@ -20,11 +24,23 @@ const GRID_SHADER := preload("res://addons/fluid_kit/runtime/water/water_grid.gd
 const CHUNK_PIXELS := Vector2(320.0, 180.0)
 const TILE_PIXELS := 8.0
 const REGION_GROUP := &"fluid_region"
+const STATIC_GROUP := &"static_water"
 const WATER_GROUP := &"water_field"
 ## Water surface texture upload rate. The simulation still runs at sim_hz.
 const UPLOAD_INTERVAL := 1.0 / 30.0
 ## Depth the render maps to the deepest colour.
 const DEPTH_SCALE := 90.0
+## Draw order: the body sits behind the hero (z 1); the submerged overlay sits in
+## front of him (z 11), the fog and the light passes, and behind the debug
+## overlay (z 120). The body keeps the pool's depth behind the hero, the overlay
+## adds the water between him and the camera.
+const BODY_Z := 1
+const OVERLAY_Z := 11
+## The submerged overlay's tint: weak right under the surface, settling into the
+## deep colour, and faded by the room light because it draws after the light pass.
+const OVERLAY_SHALLOW := Color(0.22, 0.58, 0.86, 0.34)
+const OVERLAY_DEEP := Color(0.05, 0.20, 0.46, 0.58)
+const CAUSTIC_COLOR := Color(0.72, 0.93, 1.0, 1.0)
 
 ## Simulation cell size in pixels. 4 draws a pool surface and a falling stream
 ## that read as smooth once the shader interpolates the height field between cells;
@@ -34,7 +50,9 @@ const DEPTH_SCALE := 90.0
 @export_range(4.0, 30.0, 0.5) var lateral_rate := 24.0
 @export_range(0.2, 1.0, 0.05) var fall_rate := 1.0
 @export var shallow_color := Color(0.24, 0.66, 0.95, 0.72)
+@export var mid_color := Color(0.16, 0.48, 0.86, 0.82)
 @export var deep_color := Color(0.04, 0.16, 0.42, 0.92)
+@export var abyss_color := Color(0.03, 0.12, 0.32, 0.96)
 @export var crest_color := Color(0.85, 0.97, 1.0, 0.95)
 @export var foam_color := Color(0.96, 1.0, 1.0, 0.9)
 @export var caustic_strength := 0.14
@@ -69,6 +87,8 @@ const RIPPLE_MIN_REACH_CELLS := 8
 const RIPPLE_BODY_TOLERANCE_CELLS := 2.5
 
 var _sim: GridWater
+## StaticWater bodies in this room. Not simulated; they only answer queries.
+var _static_bodies: Array[Node] = []
 var _room_rect := Rect2()
 var _origin_chunk := Vector2i.ZERO
 var _terrain: Node
@@ -76,6 +96,10 @@ var _solid_tiles: TileMapLayer
 var _player: Node2D
 var _quad: MeshInstance2D
 var _material: ShaderMaterial
+## Same surface, drawn in front of everything below the waterline (OVERLAY_Z):
+## the water between the hero and the camera. Separate material, same shader.
+var _overlay: MeshInstance2D
+var _overlay_material: ShaderMaterial
 ## Room light map (see LightField), for the surface reflection.
 var _light_texture: Texture2D
 var _light_pixels := Vector2i.ZERO
@@ -130,10 +154,12 @@ func bind_room_with_origin(room_data: Variant, terrain_root: Node, origin_chunk:
 		Vector2(room_cell_rect.position) * Vector2(RoomGrid.DEFAULT_CELL_SIZE),
 		Vector2(room_cell_rect.size) * Vector2(RoomGrid.DEFAULT_CELL_SIZE)
 	)
-	var regions := _collect_nodes(REGION_GROUP, _room_rect)
+	_static_bodies = _collect_static_bodies()
+	var regions := _collect_region_nodes()
 	if regions.is_empty():
-		# Nothing to simulate: a room without a FluidRegion is a valid, inert room
-		# for this extension, exactly like a room without basins for WaterField.
+		# Nothing to simulate. A room with only static water is complete and
+		# ready: the bodies answered by the queries below need no simulation, and
+		# a room with neither is a valid, inert room for this extension.
 		return true
 
 	var cells := Vector2i(
@@ -171,6 +197,7 @@ func bind_room_with_origin(room_data: Variant, terrain_root: Node, origin_chunk:
 func clear_room() -> void:
 	_clear_ripples()
 	_sim = null
+	_static_bodies.clear()
 	_room_rect = Rect2()
 	_solid_tiles = null
 	_terrain = null
@@ -181,7 +208,11 @@ func clear_room() -> void:
 	if _quad != null:
 		_quad.queue_free()
 		_quad = null
+	if _overlay != null:
+		_overlay.queue_free()
+		_overlay = null
 	_material = null
+	_overlay_material = null
 	_image = null
 	_texture = null
 	_bytes = PackedByteArray()
@@ -193,7 +224,13 @@ func bind_player(player: Node2D) -> void:
 
 # ---------------------------------------------------------------------------- queries
 
+## True when this room holds anything swimmable: a simulated pool or at least one
+## static body. PlayerWaterMotion binds a ready field, so a room built only from
+## static water swims through this node.
 func is_ready() -> bool:
+	for body: Node in _static_bodies:
+		if is_instance_valid(body):
+			return true
 	return _sim != null
 
 
@@ -201,15 +238,24 @@ func get_room_rect() -> Rect2:
 	return _room_rect
 
 
+func get_static_body_count() -> int:
+	return _static_bodies.size()
+
+
 func has_water_at(world_x: float) -> bool:
-	if _sim == null:
-		return false
-	return _sim.surface_y_at(Vector2(world_x, _room_rect.position.y)) != INF
+	return get_surface_y_at(world_x) != INF
 
 
-## Water surface in the column of world_x: the first surface below the top of the
+## Water surface in the column of world_x: a static body's top edge when the
+## column crosses one, otherwise the first simulated surface below the top of the
 ## room. INF when the column is dry.
 func get_surface_y_at(world_x: float) -> float:
+	for body: Node in _static_bodies:
+		if not is_instance_valid(body):
+			continue
+		var rect: Rect2 = body.call("get_world_rect")
+		if world_x >= rect.position.x and world_x <= rect.end.x:
+			return rect.position.y
 	if _sim == null:
 		return INF
 	return _sim.surface_y_at(Vector2(world_x, _room_rect.position.y))
@@ -219,16 +265,27 @@ func get_surface_y_at(world_x: float) -> float:
 ## otherwise the first surface below it. This is the query a body should use,
 ## because a column can hold water on a ledge and again on the floor.
 func get_surface_y_at_point(point: Vector2) -> float:
+	var body := _static_body_at(point)
+	if body != null:
+		return float(body.call("get_surface_y_at_point", point))
 	if _sim == null:
 		return INF
 	return _sim.surface_y_at(point)
 
 
 func is_water_at(point: Vector2) -> bool:
+	if _static_body_at(point) != null:
+		return true
 	return _sim != null and _sim.is_water_at(point)
 
 
 func get_depth_at(world_x: float) -> float:
+	for body: Node in _static_bodies:
+		if not is_instance_valid(body):
+			continue
+		var rect: Rect2 = body.call("get_world_rect")
+		if world_x >= rect.position.x and world_x <= rect.end.x:
+			return rect.size.y
 	if _sim == null:
 		return 0.0
 	var surface := _sim.surface_y_at(Vector2(world_x, _room_rect.position.y))
@@ -249,9 +306,22 @@ func get_flow_velocity_at(world_x: float) -> float:
 
 
 func get_flow_velocity_at_point(point: Vector2) -> float:
+	# Static water is still: a swimmer inside it must not be pushed.
+	if _static_body_at(point) != null:
+		return 0.0
 	if _sim == null:
 		return 0.0
 	return _sim.flow_x_at(point)
+
+
+## The static body whose rectangle contains `point`, or null.
+func _static_body_at(point: Vector2) -> Node:
+	for body: Node in _static_bodies:
+		if not is_instance_valid(body):
+			continue
+		if bool(body.call("is_water_at", point)):
+			return body
+	return null
 
 
 ## Called by the player on water entry and on a surface hop. Only the x is known,
@@ -265,6 +335,13 @@ func get_cell_image() -> Image:
 
 
 func request_splash(world_x: float, impact_speed: float) -> void:
+	var surface := get_surface_y_at(world_x)
+	if surface == INF:
+		return
+	var body := _static_body_at(Vector2(world_x, surface + 1.0))
+	if body != null:
+		body.call("request_splash_at", Vector2(world_x, surface + 1.0), impact_speed)
+		return
 	if _sim == null:
 		return
 	_notify_splash(Vector2(world_x, _room_rect.position.y), impact_speed)
@@ -273,6 +350,16 @@ func request_splash(world_x: float, impact_speed: float) -> void:
 ## Same, at a point: the ripple and the droplets land on the water body the point
 ## is in (or the next one below it), never on a pool higher up.
 func request_splash_at(point: Vector2, impact_speed: float) -> void:
+	var body := _static_body_at(point)
+	if body != null:
+		body.call("request_splash_at", point, impact_speed)
+		# A block only needs to carry its own effect when it wants a different one;
+		# otherwise the room's splash does the work, so a fresh block placed in any
+		# room has feedback with no wiring.
+		if not ("splash_scene" in body) or body.get("splash_scene") == null:
+			var surface := float(body.call("get_surface_y_at_point", point))
+			_spawn_splash(point.x, surface, clampf(impact_speed / 300.0, 0.0, 1.4))
+		return
 	if _sim == null:
 		return
 	_notify_splash(point, impact_speed)
@@ -329,9 +416,12 @@ func _apply_ripples() -> void:
 			value = Vector4(ripple.x, ripple.y, ripple.z, ripple.w)
 			span = _ripple_span[slot]
 			reach = maxf(RIPPLE_MIN_REACH_CELLS * float(cell_pixels), _reach_of(value, span))
-		_material.set_shader_parameter("ripple_%d" % slot, value)
-		_material.set_shader_parameter("ripple_wall_%d" % slot, span)
-		_material.set_shader_parameter("ripple_reach_%d" % slot, reach)
+		for material: ShaderMaterial in [_material, _overlay_material]:
+			if material == null:
+				continue
+			material.set_shader_parameter("ripple_%d" % slot, value)
+			material.set_shader_parameter("ripple_wall_%d" % slot, span)
+			material.set_shader_parameter("ripple_reach_%d" % slot, reach)
 
 
 func _clear_ripples() -> void:
@@ -432,7 +522,13 @@ func remove_water(point: Vector2, radius: float, volume: float) -> float:
 
 func get_debug_state() -> Dictionary:
 	if _sim == null:
-		return {"ready": false, "cells": 0, "volume": 0.0, "active": false}
+		return {
+			"ready": is_ready(),
+			"cells": 0,
+			"volume": 0.0,
+			"active": false,
+			"static_bodies": _static_bodies.size(),
+		}
 	var state := _sim.get_debug_state()
 	state["ready"] = true
 	state["step_ms"] = _step_ms
@@ -440,6 +536,7 @@ func get_debug_state() -> Dictionary:
 	state["uploads"] = _uploads
 	state["region_volume"] = _region_volume
 	state["region_cells"] = _region_cells
+	state["static_bodies"] = _static_bodies.size()
 	return state
 
 
@@ -477,6 +574,25 @@ func _resolve_terrain(terrain_root: Node) -> Node:
 	if terrain_root.name == "Terrain":
 		return terrain_root
 	return null
+
+
+## The rectangles that seed the simulated grid.
+##
+## StaticWater bodies are never counted here: they are not simulated, they are
+## answered by the query layer (see `get_static_body_count`). A room can use both
+## at once, as long as the bodies and the regions do not overlap.
+func _collect_region_nodes() -> Array[Node]:
+	return _collect_nodes(REGION_GROUP, _room_rect)
+
+
+## The static water bodies that belong to this room, in tree order.
+func _collect_static_bodies() -> Array[Node]:
+	var result: Array[Node] = []
+	for node: Node in _collect_nodes(STATIC_GROUP, _room_rect):
+		if node.has_method(&"is_ready") and not bool(node.call("is_ready")):
+			continue
+		result.append(node)
+	return result
 
 
 func _collect_nodes(group: StringName, room_rect: Rect2) -> Array[Node]:
@@ -533,57 +649,85 @@ func set_light_field(texture: Texture2D, pixels: Vector2i, _origin_pixels: Vecto
 
 
 func _apply_light_field() -> void:
-	if _material == null:
+	for material: ShaderMaterial in [_material, _overlay_material]:
+		_apply_light_field_to(material)
+
+
+func _apply_light_field_to(material: ShaderMaterial) -> void:
+	if material == null:
 		return
-	_material.set_shader_parameter("light_tex", _light_texture)
-	_material.set_shader_parameter("light_pixels", Vector2(_light_pixels))
 	# An unbound sampler reads as white; keep the reflection off until a room
-	# actually hands a light map over.
-	_material.set_shader_parameter(
-		"reflection_strength", water_reflection if _light_texture != null else 0.0
-	)
+	# actually hands a light map over, and tell the overlay it may use the light
+	# term (it multiplies its own alpha by the light, so an unbound map would make
+	# the tint glow at full strength everywhere).
+	var ready := 1.0 if _light_texture != null else 0.0
+	material.set_shader_parameter("light_tex", _light_texture)
+	material.set_shader_parameter("light_pixels", Vector2(_light_pixels))
+	material.set_shader_parameter("light_ready", ready)
+	material.set_shader_parameter("reflection_strength", water_reflection if ready > 0.5 else 0.0)
 
 
 func _build_render(cells: Vector2i) -> void:
-	_material = ShaderMaterial.new()
-	_material.shader = GRID_SHADER
-	_material.set_shader_parameter("field_origin", _room_rect.position)
-	_material.set_shader_parameter("field_size", _room_rect.size)
-	_material.set_shader_parameter("grid_size", Vector2(cells))
-	_material.set_shader_parameter("cell_pixels", float(cell_pixels))
-	_material.set_shader_parameter("depth_scale", DEPTH_SCALE)
-	_material.set_shader_parameter("shallow_color", shallow_color)
-	_material.set_shader_parameter("deep_color", deep_color)
-	_material.set_shader_parameter("crest_color", crest_color)
-	_material.set_shader_parameter("foam_color", foam_color)
-	_material.set_shader_parameter("caustic_strength", caustic_strength)
-	_material.set_shader_parameter("ripple_amplitude", ripple_amplitude)
-	_material.set_shader_parameter("ripple_speed", ripple_speed)
-	_material.set_shader_parameter("ripple_damping", ripple_damping)
-	_material.set_shader_parameter("ripple_limit", maxf(float(cell_pixels), 4.0))
-	WaterRipple.apply_to(_material)
-	_apply_light_field()
-	var quad := MeshInstance2D.new()
-	quad.name = "WaterGridSurface"
-	var mesh := QuadMesh.new()
-	mesh.size = Vector2.ONE
-	quad.mesh = mesh
-	quad.scale = _room_rect.size
-	quad.position = _room_rect.position + _room_rect.size * 0.5
-	quad.z_index = 1
-	quad.material = _material
-	add_child(quad)
-	_quad = quad
-
 	_image = Image.create(cells.x, cells.y, false, Image.FORMAT_RGBA8)
 	_image.fill(Color(0.0, 0.0, 0.0, 0.0))
 	_texture = ImageTexture.create_from_image(_image)
-	_material.set_shader_parameter("grid_texture", _texture)
+	_material = _make_surface_material(cells, 0.0)
+	_overlay_material = _make_surface_material(cells, 1.0)
+	_quad = _make_surface_quad("WaterGridSurface", _material, BODY_Z)
+	# The water in front of the hero: same cell surface, drawn above him.
+	_overlay = _make_surface_quad("WaterGridSurfaceOverlay", _overlay_material, OVERLAY_Z)
 	_bytes.resize(cells.x * cells.y * 4)
 	_bytes.fill(0)
 	# One full build under the "needs texture" flag below: every later upload is
 	# incremental over the wet rect.
 	_update_texture(true)
+
+
+## One surface material: `overlay_pass` picks the body finish (0) or the submerged
+## overlay finish (1) in water_grid.gdshader. The cell surface, ripples and light
+## term are identical in both, so the waterline matches the body's exactly.
+func _make_surface_material(cells: Vector2i, overlay_pass: float) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = GRID_SHADER
+	material.set_shader_parameter("field_origin", _room_rect.position)
+	material.set_shader_parameter("field_size", _room_rect.size)
+	material.set_shader_parameter("grid_size", Vector2(cells))
+	material.set_shader_parameter("cell_pixels", float(cell_pixels))
+	material.set_shader_parameter("depth_scale", DEPTH_SCALE)
+	material.set_shader_parameter("shallow_color", shallow_color)
+	material.set_shader_parameter("mid_color", mid_color)
+	material.set_shader_parameter("deep_color", deep_color)
+	material.set_shader_parameter("abyss_color", abyss_color)
+	material.set_shader_parameter("crest_color", crest_color)
+	material.set_shader_parameter("foam_color", foam_color)
+	material.set_shader_parameter("caustic_color", CAUSTIC_COLOR)
+	material.set_shader_parameter("caustic_strength", caustic_strength)
+	material.set_shader_parameter("ripple_amplitude", ripple_amplitude)
+	material.set_shader_parameter("ripple_speed", ripple_speed)
+	material.set_shader_parameter("ripple_damping", ripple_damping)
+	material.set_shader_parameter("ripple_limit", maxf(float(cell_pixels), 4.0))
+	material.set_shader_parameter("overlay_pass", overlay_pass)
+	material.set_shader_parameter("overlay_shallow", OVERLAY_SHALLOW)
+	material.set_shader_parameter("overlay_deep", OVERLAY_DEEP)
+	WaterRipple.apply_to(material)
+	material.set_shader_parameter("grid_texture", _texture)
+	_apply_light_field_to(material)
+	return material
+
+
+func _make_surface_quad(node_name: String, material: ShaderMaterial, layer_z: int) -> MeshInstance2D:
+	var quad := MeshInstance2D.new()
+	quad.name = node_name
+	var mesh := QuadMesh.new()
+	mesh.size = Vector2.ONE
+	quad.mesh = mesh
+	quad.scale = _room_rect.size
+	quad.position = _room_rect.position + _room_rect.size * 0.5
+	quad.material = material
+	quad.z_as_relative = false
+	quad.z_index = layer_z
+	add_child(quad)
+	return quad
 
 
 ## Rebuilds the cell texture. R is the fill of the cell, G the water depth above

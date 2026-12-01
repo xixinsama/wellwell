@@ -29,6 +29,8 @@ dependency rules. Then pick the folder for the work in front of you.
 | [systems/controls.md](systems/controls.md) | Keyboard and gamepad reference. |
 | [systems/tuning.md](systems/tuning.md) | Player tuning resource and units. |
 | [systems/ladders.md](systems/ladders.md) | Ladder tiles and ladder motion. |
+| [systems/auto-route.md](systems/auto-route.md) | The in-game auto-route tool: set a start and a goal, plan a jump/dash/climb route, watch it run. |
+| [benchmark.md](benchmark.md) | The 16-room solver benchmark: waypoints, per-room abilities and frame budgets, and how the stability cost changes routes. |
 | [systems/doors.md](systems/doors.md) | Paired world doors, shuttle doors, entrance/spawn pairing. |
 | [systems/collectibles.md](systems/collectibles.md) | Numbered collectibles and the collection screen. |
 | [systems/map.md](systems/map.md) | Map model, precise/grid renderers, minimap. |
@@ -36,7 +38,8 @@ dependency rules. Then pick the folder for the work in front of you.
 | [systems/terrain-highlight.md](systems/terrain-highlight.md) | Solid-tile highlight pass. |
 | [systems/player-effects.md](systems/player-effects.md) | Jump/land/respawn particle effects. |
 | [systems/water-and-mist.md](systems/water-and-mist.md) | Water basins, gas atmosphere, the demo rooms. |
-| [systems/water-authoring.md](systems/water-authoring.md) | Painting a water room from scratch. |
+| [systems/water-authoring.md](systems/water-authoring.md) | Placing water: static blocks you can hang in mid-air, when to use a flowing region, units and gotchas. |
+| [systems/drone.md](systems/drone.md) | The session-level drone: gravity-free flight, water blocking, cross-room state. |
 | [systems/loop-world.md](systems/loop-world.md) | The Loop Cistern showcase world. |
 
 ## Rendering
@@ -47,6 +50,8 @@ dependency rules. Then pick the folder for the work in front of you.
 | [rendering/render-pipeline.md](rendering/render-pipeline.md) | How one room is drawn, how masks stack, how to capture layers. |
 | [rendering/lighting.md](rendering/lighting.md) | `LightField`, the light map contract, consumers. |
 | [rendering/backdrop-and-dust.md](rendering/backdrop-and-dust.md) | Backdrop shadow and foreground dust layers. |
+| [rendering/backdrop-parallax.md](rendering/backdrop-parallax.md) | Wide-room backdrop: tiled plate plus haze layers scrolling at different rates. |
+| [rendering/foreground.md](rendering/foreground.md) | Foreground sheets (falling water, drifting sand) and the circular cutout around the player. |
 | [rendering/layers/crt.md](rendering/layers/crt.md) | CRT screen finish. |
 | [rendering/layers/gas-layer.md](rendering/layers/gas-layer.md) | Gas render layer. |
 | [rendering/layers/generated-assets.md](rendering/layers/generated-assets.md) | Normals, blue noise, light map — which assets are computed. |
@@ -65,13 +70,16 @@ dependency rules. Then pick the folder for the work in front of you.
 | Feature | Code | Tests | Doc |
 | --- | --- | --- | --- |
 | Player motion, stamina, dash orchestration | `game/player/`, `addons/platformer_kit/character/` | `tests/player/`, `tests/platformer_kit/character/` | [controls](systems/controls.md), [tuning](systems/tuning.md) |
+| Auto-route planning and execution | `addons/platformer_kit/character/autopilot/`, `addons/platformer_debug/runtime/autopilot_tool.gd`, `tools/benchmark/` | `tests/platformer_kit/character/` | [auto route](systems/auto-route.md), [benchmark](benchmark.md) |
 | Ability runtime (dash, climb, pickups) | `addons/platformer_kit/abilities/` | `tests/platformer_kit/abilities/` | [extension guide](extension-guide.md) |
 | Combat (health, hit, hurt, knockback) | `addons/platformer_kit/combat/` | `tests/platformer_kit/combat/` | [extension guide](extension-guide.md) |
 | Rooms, streaming, entities, save | `addons/platformer_kit/world/`, `addons/platformer_kit/save/` | `tests/world/`, `tests/save/` | [architecture](architecture.md) |
 | Room/world authoring and bake | `addons/world_editor/` | `tests/authoring/`, `tests/world_editor/` | [world painting](authoring/world-painting.md) |
 | Fog, map, progression | `addons/metroidvania_kit/` | `tests/metroidvania_kit/`, `tests/world/test_fog_*` | [map](systems/map.md), [fog](systems/fog-zones-and-crumble.md) |
 | Water and gas | `addons/fluid_kit/`, `game/player/player_water_motion.gd` | `tests/world/test_water_*`, `tests/world/test_gas_*` | [water](systems/water-and-mist.md) |
-| Lighting, backdrop, dust, CRT | `game/world/`, `game/shaders/` | `tests/world/test_light_field.gd`, `test_backdrop_*`, `test_dust_field.gd` | [rendering](rendering/art-layers.md) |
+| Lighting, backdrop, dust, CRT | `game/world/`, `game/shaders/` | `tests/world/test_light_field.gd`, `test_backdrop_*`, `test_dust_field.gd` | [rendering](rendering/art-layers.md), [parallax](rendering/backdrop-parallax.md) |
+| Foreground sheets and the player cutout | `game/world/foreground_sheet.gd`, `game/shaders/foreground_cutout.gdshader` | `tests/game/test_foreground_sheet.gd` | [foreground](rendering/foreground.md) |
+| Drone (second controlled body) | `addons/platformer_kit/character/drone/` | `tests/platformer_kit/character/test_drone.gd` | [drone](systems/drone.md) |
 | Pixel effects | `addons/pixelfx/`, `game/player/effects/` | `tests/player/test_player_motion_effects.gd` | [player effects](systems/player-effects.md) |
 | Sliding puzzle | `game/puzzle/`, `scenes/puzzle/` | `tests/puzzle/` | [puzzle mechanics](design/puzzle-mechanics.md) |
 | Menus, settings, HUD | `scenes/ui/`, `game/ui/` | `tests/ui/` | [controls](systems/controls.md) |

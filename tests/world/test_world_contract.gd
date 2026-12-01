@@ -493,8 +493,57 @@ class PixelCameraCase extends Node:
 			if camera.get("camera_mode") != 1:
 				failures.append("clear_room_bounds changed the authored camera mode")
 			_assert_room_transition_modes(camera, failures)
+			_assert_chunk_camera_framing(script, failures)
 		camera.free()
 		return failures
+
+
+	## The gameplay SubViewport is 322x182 while the visible frame is 320x180, and the
+	## room rect is 8 px cell-snapped (a one-chunk room is 320x184 or 320x176). The
+	## camera must compose the safe frame and take its travel from the room's chunk
+	## count, so a one-chunk room never pans and an n-chunk room pans exactly (n-1)
+	## chunks - neither the bleed border nor the cell snap may leak into that.
+	func _assert_chunk_camera_framing(script: Script, failures: Array[String]) -> void:
+		var viewport := SubViewport.new()
+		viewport.size = Vector2i(322, 182)
+		add_child(viewport)
+		var room := Node2D.new()
+		viewport.add_child(room)
+		var camera := script.new() as Camera2D
+		room.add_child(camera)
+		camera.set("camera_mode", 1)
+		camera.call("set_room_bounds", Rect2(Vector2(320, 0), Vector2(320, 184)))
+		if camera.get_viewport_rect().size != Vector2(322, 182):
+			failures.append("camera test viewport is not the gameplay 322x182")
+		if not bool(camera.get("room_lock_is_fixed")):
+			failures.append("a 320x184 one-chunk room was not locked (cell snap leaked in)")
+		var top: Vector2 = camera.call("get_room_camera_target", Vector2(480, -9999))
+		var bottom: Vector2 = camera.call("get_room_camera_target", Vector2(480, 9999))
+		if top != Vector2(480, 92) or bottom != Vector2(480, 92):
+			failures.append("one-chunk room camera drifted %s -> %s" % [str(top), str(bottom)])
+		camera.call("set_room_bounds", Rect2(Vector2(0, 184), Vector2(320, 176)))
+		var odd_row: Vector2 = camera.call("get_room_camera_target", Vector2(0, -9999))
+		if odd_row != Vector2(160, 272):
+			failures.append("odd-row one-chunk room camera was not centred: %s" % str(odd_row))
+		camera.call("set_room_bounds", Rect2(Vector2(320, 0), Vector2(640, 184)))
+		var left: Vector2 = camera.call("get_room_camera_target", Vector2(-9999, 92))
+		var right: Vector2 = camera.call("get_room_camera_target", Vector2(9999, 92))
+		if left != Vector2(480, 92) or right != Vector2(800, 92):
+			failures.append("2x1 room did not pan exactly one chunk: %s -> %s" % [str(left), str(right)])
+		camera.call("set_room_bounds", Rect2(Vector2(0, 0), Vector2(320, 360)))
+		var up: Vector2 = camera.call("get_room_camera_target", Vector2(160, -9999))
+		var down: Vector2 = camera.call("get_room_camera_target", Vector2(160, 9999))
+		if up != Vector2(160, 90) or down != Vector2(160, 270):
+			failures.append("1x2 room did not pan exactly one chunk: %s -> %s" % [str(up), str(down)])
+		camera.call("set_room_bounds", Rect2(Vector2(0, 0), Vector2(320, 544)))
+		var tall_up: Vector2 = camera.call("get_room_camera_target", Vector2(160, -9999))
+		var tall_down: Vector2 = camera.call("get_room_camera_target", Vector2(160, 9999))
+		if int(camera.get("room_page_count").y) != 3:
+			failures.append("a 320x544 room was not read as three chunk pages")
+		if tall_up != Vector2(160, 92) or tall_down != Vector2(160, 452):
+			failures.append("1x3 room did not pan exactly two chunks: %s -> %s" % [str(tall_up), str(tall_down)])
+		remove_child(viewport)
+		viewport.free()
 
 
 	## A room switch is either a hard cut or a glide, and the setting has to be able to

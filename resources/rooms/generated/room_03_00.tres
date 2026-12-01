@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="RoomData" format=3 uid="uid://bc12qxahw7gsi"]
 
-[ext_resource type="Script" path="res://addons/platformer_kit/world/data/room_data.gd" id="1_5ox36"]
+[ext_resource type="Script" uid="uid://iffewvgc6ofw" path="res://addons/platformer_kit/world/data/room_data.gd" id="1_5ox36"]
 
 [resource]
 script = ExtResource("1_5ox36")
@@ -8,7 +8,7 @@ room_id = "room_03_00"
 display_name = "room_03_00"
 scene_path = "res://scenes/rooms/generated/room_03_00/runtime.tscn"
 source_scene_path = "res://scenes/levels/the_world/room_03_00.tscn"
-source_fingerprint = "5c2e175fe3caa5e27aaf4d1cee5afd95114898eb917da5a830f92555fdb4f98e"
+source_fingerprint = "68521ea2941a7235a51c2dca135b4fb5f7708852c2fc9e1e9229c69174184821"
 terrain_scene_path = "res://scenes/rooms/generated/room_03_00/terrain.tscn"
 entrance_ids = PackedStringArray()
 spawn_ids = PackedStringArray("checkpoint", "start")

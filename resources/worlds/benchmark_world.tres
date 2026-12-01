@@ -1,0 +1,304 @@
+[gd_resource type="Resource" script_class="WorldData" format=3 uid="uid://cc1hhqgqq2nfp"]
+
+[ext_resource type="Script" uid="uid://b1ws1oeewd0ks" path="res://addons/platformer_kit/world/data/world_room_placement_data.gd" id="1_ekf3h"]
+[ext_resource type="Script" uid="uid://iffewvgc6ofw" path="res://addons/platformer_kit/world/data/room_data.gd" id="2_3l750"]
+[ext_resource type="Script" uid="uid://dkcwb87qn5n2c" path="res://addons/platformer_kit/world/data/world_data.gd" id="3_1y7ct"]
+
+[sub_resource type="Resource" id="Resource_bc3fq"]
+script = ExtResource("1_ekf3h")
+room_id = "bench_00_flat"
+
+[sub_resource type="Resource" id="Resource_tsmgs"]
+script = ExtResource("1_ekf3h")
+room_id = "bench_01_steps"
+origin_chunk = Vector2i(1, 0)
+
+[sub_resource type="Resource" id="Resource_csj83"]
+script = ExtResource("1_ekf3h")
+room_id = "bench_02_one_way_up"
+origin_chunk = Vector2i(2, 0)
+
+[sub_resource type="Resource" id="Resource_fhpla"]
+script = ExtResource("1_ekf3h")
+room_id = "bench_03_ladder"
+origin_chunk = Vector2i(3, 0)
+
+[sub_resource type="Resource" id="Resource_um2pm"]
+script = ExtResource("1_ekf3h")
+room_id = "bench_04_gap_run"
+origin_chunk = Vector2i(4, 0)
+
+[sub_resource type="Resource" id="Resource_srvgo"]
+script = ExtResource("1_ekf3h")
+room_id = "bench_05_gap_dash"
+origin_chunk = Vector2i(5, 0)
+
+[sub_resource type="Resource" id="Resource_qno0j"]
+script = ExtResource("1_ekf3h")
+room_id = "bench_06_dash_ledge"
+origin_chunk = Vector2i(6, 0)
+
+[sub_resource type="Resource" id="Resource_w3a5m"]
+script = ExtResource("1_ekf3h")
+room_id = "bench_07_climb_shaft"
+origin_chunk = Vector2i(7, 0)
+
+[sub_resource type="Resource" id="Resource_2c5qn"]
+script = ExtResource("1_ekf3h")
+room_id = "bench_08_wall_jump"
+origin_chunk = Vector2i(8, 0)
+
+[sub_resource type="Resource" id="Resource_efe2l"]
+script = ExtResource("1_ekf3h")
+room_id = "bench_09_no_climb"
+origin_chunk = Vector2i(9, 0)
+
+[sub_resource type="Resource" id="Resource_yci3s"]
+script = ExtResource("1_ekf3h")
+room_id = "bench_10_one_way_slot"
+origin_chunk = Vector2i(10, 0)
+
+[sub_resource type="Resource" id="Resource_6paxm"]
+script = ExtResource("1_ekf3h")
+room_id = "bench_11_low_ceiling"
+origin_chunk = Vector2i(11, 0)
+
+[sub_resource type="Resource" id="Resource_ktflf"]
+script = ExtResource("1_ekf3h")
+room_id = "bench_12_staircase"
+origin_chunk = Vector2i(12, 0)
+
+[sub_resource type="Resource" id="Resource_x5o4g"]
+script = ExtResource("1_ekf3h")
+room_id = "bench_13_narrow_landings"
+origin_chunk = Vector2i(13, 0)
+
+[sub_resource type="Resource" id="Resource_n26d7"]
+script = ExtResource("1_ekf3h")
+room_id = "bench_14_mixed"
+origin_chunk = Vector2i(14, 0)
+
+[sub_resource type="Resource" id="Resource_6yqx6"]
+script = ExtResource("1_ekf3h")
+room_id = "bench_15_stable_choice"
+origin_chunk = Vector2i(15, 0)
+
+[sub_resource type="Resource" id="Resource_iqdgt"]
+script = ExtResource("2_3l750")
+room_id = "bench_00_flat"
+display_name = "bench_00_flat"
+scene_path = "res://scenes/rooms/generated/bench_00_flat/runtime.tscn"
+source_scene_path = "res://scenes/rooms/generated/bench_00_flat/runtime.tscn"
+source_fingerprint = "b36b4e4ae6cc207c6af3d4489e583dd398087051717520fe3e822204d19d011b"
+terrain_scene_path = "res://scenes/rooms/generated/bench_00_flat/terrain.tscn"
+entrance_ids = PackedStringArray()
+spawn_ids = PackedStringArray("start", "goal")
+entity_ids = PackedStringArray()
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_10qb5"]
+script = ExtResource("2_3l750")
+room_id = "bench_01_steps"
+display_name = "bench_01_steps"
+scene_path = "res://scenes/rooms/generated/bench_01_steps/runtime.tscn"
+source_scene_path = "res://scenes/rooms/generated/bench_01_steps/runtime.tscn"
+source_fingerprint = "8d266bd43351c9f055605de1fddfc2ce7244a7f21cee2936f9afddac40a10d90"
+terrain_scene_path = "res://scenes/rooms/generated/bench_01_steps/terrain.tscn"
+entrance_ids = PackedStringArray()
+spawn_ids = PackedStringArray("start", "goal")
+entity_ids = PackedStringArray()
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_ay2qy"]
+script = ExtResource("2_3l750")
+room_id = "bench_02_one_way_up"
+display_name = "bench_02_one_way_up"
+scene_path = "res://scenes/rooms/generated/bench_02_one_way_up/runtime.tscn"
+source_scene_path = "res://scenes/rooms/generated/bench_02_one_way_up/runtime.tscn"
+source_fingerprint = "e3bd8702d0fdd2fbf50962229a8add57e83af9c62f2e2a19cc5b3d25900ff148"
+terrain_scene_path = "res://scenes/rooms/generated/bench_02_one_way_up/terrain.tscn"
+entrance_ids = PackedStringArray()
+spawn_ids = PackedStringArray("start", "goal")
+entity_ids = PackedStringArray()
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_teavu"]
+script = ExtResource("2_3l750")
+room_id = "bench_03_ladder"
+display_name = "bench_03_ladder"
+scene_path = "res://scenes/rooms/generated/bench_03_ladder/runtime.tscn"
+source_scene_path = "res://scenes/rooms/generated/bench_03_ladder/runtime.tscn"
+source_fingerprint = "d0dc64b404b6115fb386dacf876716544c68b7bedee3552cbd2c25d0ebae3e13"
+terrain_scene_path = "res://scenes/rooms/generated/bench_03_ladder/terrain.tscn"
+entrance_ids = PackedStringArray()
+spawn_ids = PackedStringArray("start", "goal")
+entity_ids = PackedStringArray()
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_i2edo"]
+script = ExtResource("2_3l750")
+room_id = "bench_04_gap_run"
+display_name = "bench_04_gap_run"
+scene_path = "res://scenes/rooms/generated/bench_04_gap_run/runtime.tscn"
+source_scene_path = "res://scenes/rooms/generated/bench_04_gap_run/runtime.tscn"
+source_fingerprint = "cc3337c8db44c9d6e04da64299101948bcaa24de69c2760d387f993c95db012d"
+terrain_scene_path = "res://scenes/rooms/generated/bench_04_gap_run/terrain.tscn"
+entrance_ids = PackedStringArray()
+spawn_ids = PackedStringArray("start", "goal")
+entity_ids = PackedStringArray()
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_mwi7m"]
+script = ExtResource("2_3l750")
+room_id = "bench_05_gap_dash"
+display_name = "bench_05_gap_dash"
+scene_path = "res://scenes/rooms/generated/bench_05_gap_dash/runtime.tscn"
+source_scene_path = "res://scenes/rooms/generated/bench_05_gap_dash/runtime.tscn"
+source_fingerprint = "24be8297b561064584b0917845de2600eb2a7bb68b5465e5e2234220faff4d0d"
+terrain_scene_path = "res://scenes/rooms/generated/bench_05_gap_dash/terrain.tscn"
+entrance_ids = PackedStringArray()
+spawn_ids = PackedStringArray("start", "goal")
+entity_ids = PackedStringArray()
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_yraht"]
+script = ExtResource("2_3l750")
+room_id = "bench_06_dash_ledge"
+display_name = "bench_06_dash_ledge"
+scene_path = "res://scenes/rooms/generated/bench_06_dash_ledge/runtime.tscn"
+source_scene_path = "res://scenes/rooms/generated/bench_06_dash_ledge/runtime.tscn"
+source_fingerprint = "ddcdf4cb9810c5970f45071cdcf663b32c618e68e0d705008272abe5c8726b07"
+terrain_scene_path = "res://scenes/rooms/generated/bench_06_dash_ledge/terrain.tscn"
+entrance_ids = PackedStringArray()
+spawn_ids = PackedStringArray("start", "goal")
+entity_ids = PackedStringArray()
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_t2vu7"]
+script = ExtResource("2_3l750")
+room_id = "bench_07_climb_shaft"
+display_name = "bench_07_climb_shaft"
+scene_path = "res://scenes/rooms/generated/bench_07_climb_shaft/runtime.tscn"
+source_scene_path = "res://scenes/rooms/generated/bench_07_climb_shaft/runtime.tscn"
+source_fingerprint = "196f00bca3f612bb73863ad6be34ab021119d2348355ae752b5924cc7f99fa15"
+terrain_scene_path = "res://scenes/rooms/generated/bench_07_climb_shaft/terrain.tscn"
+entrance_ids = PackedStringArray()
+spawn_ids = PackedStringArray("start", "goal")
+entity_ids = PackedStringArray()
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_2un4p"]
+script = ExtResource("2_3l750")
+room_id = "bench_08_wall_jump"
+display_name = "bench_08_wall_jump"
+scene_path = "res://scenes/rooms/generated/bench_08_wall_jump/runtime.tscn"
+source_scene_path = "res://scenes/rooms/generated/bench_08_wall_jump/runtime.tscn"
+source_fingerprint = "35523b26ded6fca3a30078f6393a935d4811ba8c0b75496d9f52d51178ebf386"
+terrain_scene_path = "res://scenes/rooms/generated/bench_08_wall_jump/terrain.tscn"
+entrance_ids = PackedStringArray()
+spawn_ids = PackedStringArray("start", "goal")
+entity_ids = PackedStringArray()
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_pxspo"]
+script = ExtResource("2_3l750")
+room_id = "bench_09_no_climb"
+display_name = "bench_09_no_climb"
+scene_path = "res://scenes/rooms/generated/bench_09_no_climb/runtime.tscn"
+source_scene_path = "res://scenes/rooms/generated/bench_09_no_climb/runtime.tscn"
+source_fingerprint = "a5b0524b9a9ea24fa933eae87b2488e0cca748dad086632bc46de6008c5b1de9"
+terrain_scene_path = "res://scenes/rooms/generated/bench_09_no_climb/terrain.tscn"
+entrance_ids = PackedStringArray()
+spawn_ids = PackedStringArray("start", "goal")
+entity_ids = PackedStringArray()
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_4xblx"]
+script = ExtResource("2_3l750")
+room_id = "bench_10_one_way_slot"
+display_name = "bench_10_one_way_slot"
+scene_path = "res://scenes/rooms/generated/bench_10_one_way_slot/runtime.tscn"
+source_scene_path = "res://scenes/rooms/generated/bench_10_one_way_slot/runtime.tscn"
+source_fingerprint = "5f9b783f270f2ba53a8a6dd88cc0279c9e6c9b746f05d332b4fe529dff4e66d0"
+terrain_scene_path = "res://scenes/rooms/generated/bench_10_one_way_slot/terrain.tscn"
+entrance_ids = PackedStringArray()
+spawn_ids = PackedStringArray("start", "goal")
+entity_ids = PackedStringArray()
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_ofguc"]
+script = ExtResource("2_3l750")
+room_id = "bench_11_low_ceiling"
+display_name = "bench_11_low_ceiling"
+scene_path = "res://scenes/rooms/generated/bench_11_low_ceiling/runtime.tscn"
+source_scene_path = "res://scenes/rooms/generated/bench_11_low_ceiling/runtime.tscn"
+source_fingerprint = "5be0736d6128c443196e85c0c419ff02e733ae7afda040de2b63fc7a9ed97ed6"
+terrain_scene_path = "res://scenes/rooms/generated/bench_11_low_ceiling/terrain.tscn"
+entrance_ids = PackedStringArray()
+spawn_ids = PackedStringArray("start", "goal")
+entity_ids = PackedStringArray()
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_dx2gm"]
+script = ExtResource("2_3l750")
+room_id = "bench_12_staircase"
+display_name = "bench_12_staircase"
+scene_path = "res://scenes/rooms/generated/bench_12_staircase/runtime.tscn"
+source_scene_path = "res://scenes/rooms/generated/bench_12_staircase/runtime.tscn"
+source_fingerprint = "76c4a5a588d179a9f218c6944954dace43571725f8490e00157a7b29bab1f775"
+terrain_scene_path = "res://scenes/rooms/generated/bench_12_staircase/terrain.tscn"
+entrance_ids = PackedStringArray()
+spawn_ids = PackedStringArray("start", "goal")
+entity_ids = PackedStringArray()
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_cd2b1"]
+script = ExtResource("2_3l750")
+room_id = "bench_13_narrow_landings"
+display_name = "bench_13_narrow_landings"
+scene_path = "res://scenes/rooms/generated/bench_13_narrow_landings/runtime.tscn"
+source_scene_path = "res://scenes/rooms/generated/bench_13_narrow_landings/runtime.tscn"
+source_fingerprint = "b545dfa66be57540da43a525a3f5cad56492bfc5bb26568598b76695b4d7fb69"
+terrain_scene_path = "res://scenes/rooms/generated/bench_13_narrow_landings/terrain.tscn"
+entrance_ids = PackedStringArray()
+spawn_ids = PackedStringArray("start", "goal")
+entity_ids = PackedStringArray()
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_fhjy6"]
+script = ExtResource("2_3l750")
+room_id = "bench_14_mixed"
+display_name = "bench_14_mixed"
+scene_path = "res://scenes/rooms/generated/bench_14_mixed/runtime.tscn"
+source_scene_path = "res://scenes/rooms/generated/bench_14_mixed/runtime.tscn"
+source_fingerprint = "81a6b574b05b325a2cd1c4357347aaebb6aeb2275c4fb03ac5025d9a24a7f9fe"
+terrain_scene_path = "res://scenes/rooms/generated/bench_14_mixed/terrain.tscn"
+entrance_ids = PackedStringArray()
+spawn_ids = PackedStringArray("start", "goal")
+entity_ids = PackedStringArray()
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_c4ea6"]
+script = ExtResource("2_3l750")
+room_id = "bench_15_stable_choice"
+display_name = "bench_15_stable_choice"
+scene_path = "res://scenes/rooms/generated/bench_15_stable_choice/runtime.tscn"
+source_scene_path = "res://scenes/rooms/generated/bench_15_stable_choice/runtime.tscn"
+source_fingerprint = "996b5444cd1a5ce4d5affd7ebfc85932507e9e385a968d5d9a0087c608cd3611"
+terrain_scene_path = "res://scenes/rooms/generated/bench_15_stable_choice/terrain.tscn"
+entrance_ids = PackedStringArray()
+spawn_ids = PackedStringArray("start", "goal")
+entity_ids = PackedStringArray()
+tags = PackedStringArray()
+
+[resource]
+script = ExtResource("3_1y7ct")
+world_id = "benchmark_world"
+display_name = "求解基准"
+description = "16 rooms, one waypoint pair each"
+start_room_id = "bench_00_flat"
+start_spawn_id = "start"
+terrain_scene_path = "res://scenes/worlds/benchmark_world/terrain.tscn"
+rooms = Array[Resource]([SubResource("Resource_iqdgt"), SubResource("Resource_10qb5"), SubResource("Resource_ay2qy"), SubResource("Resource_teavu"), SubResource("Resource_i2edo"), SubResource("Resource_mwi7m"), SubResource("Resource_yraht"), SubResource("Resource_t2vu7"), SubResource("Resource_2un4p"), SubResource("Resource_pxspo"), SubResource("Resource_4xblx"), SubResource("Resource_ofguc"), SubResource("Resource_dx2gm"), SubResource("Resource_cd2b1"), SubResource("Resource_fhjy6"), SubResource("Resource_c4ea6")])
+placements = Array[Resource]([SubResource("Resource_bc3fq"), SubResource("Resource_tsmgs"), SubResource("Resource_csj83"), SubResource("Resource_fhpla"), SubResource("Resource_um2pm"), SubResource("Resource_srvgo"), SubResource("Resource_qno0j"), SubResource("Resource_w3a5m"), SubResource("Resource_2c5qn"), SubResource("Resource_efe2l"), SubResource("Resource_yci3s"), SubResource("Resource_6paxm"), SubResource("Resource_ktflf"), SubResource("Resource_x5o4g"), SubResource("Resource_n26d7"), SubResource("Resource_6yqx6")])
+tags = PackedStringArray()

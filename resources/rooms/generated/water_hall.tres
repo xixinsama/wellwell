@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="RoomData" format=3 uid="uid://rpagshdo2nno"]
 
-[ext_resource type="Script" path="res://addons/platformer_kit/world/data/room_data.gd" id="1_6ik2j"]
+[ext_resource type="Script" uid="uid://iffewvgc6ofw" path="res://addons/platformer_kit/world/data/room_data.gd" id="1_6ik2j"]
 
 [resource]
 script = ExtResource("1_6ik2j")
@@ -8,7 +8,7 @@ room_id = "water_hall"
 display_name = "水池与雾气"
 scene_path = "res://scenes/rooms/generated/water_hall/runtime.tscn"
 source_scene_path = "res://scenes/levels/test_world/water_hall.tscn"
-source_fingerprint = "1ed2b002b00bcd372d57069e3ba787bb8ef062f77ef955f3de0174450c78f68e"
+source_fingerprint = "28b3f8775f6822de03beae1598ac8364ab99e25a9f1356310ae9b94a1fe985c6"
 terrain_scene_path = "res://scenes/rooms/generated/water_hall/terrain.tscn"
 entrance_ids = PackedStringArray()
 spawn_ids = PackedStringArray("start")

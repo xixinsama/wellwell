@@ -1,14 +1,70 @@
 [gd_scene format=3 uid="uid://clnd5qb2slkrv"]
 
-[ext_resource type="Script" path="res://addons/platformer_kit/world/entities/spawn_point.gd" id="1_co87t"]
+[ext_resource type="Script" path="res://addons/platformer_kit/world/entities/spawn_point.gd" id="1_gbfy0"]
+[ext_resource type="PackedScene" path="res://scenes/world/note_entity.tscn" id="2_rrl51"]
+[ext_resource type="Script" path="res://game/entities/note_entity.gd" id="3_6dke2"]
+[ext_resource type="Script" path="res://addons/fluid_kit/runtime/water/static_water.gd" id="4_jqcix"]
+[ext_resource type="PackedScene" path="res://scenes/world/foreground_sheet.tscn" id="5_toudc"]
+[ext_resource type="Script" path="res://game/world/foreground_sheet.gd" id="6_tinjf"]
 
-[node name="RoomRuntimeContent" type="Node2D" unique_id=868281349]
+[node name="RoomRuntimeContent" type="Node2D" unique_id=979152121]
 
-[node name="Entities" type="Node2D" parent="." unique_id=1597920280]
+[node name="Entities" type="Node2D" parent="." unique_id=1940135098]
 
-[node name="StartSpawn" type="Marker2D" parent="Entities" unique_id=992865615]
+[node name="StartSpawn" type="Marker2D" parent="Entities" unique_id=1124977449]
 position = Vector2(68, 140)
-script = ExtResource("1_co87t")
+script = ExtResource("1_gbfy0")
 spawn_id = "start"
 
-[node name="Foreground" type="Node2D" parent="." unique_id=527124371]
+[node name="NoteEntity" type="Node2D" parent="Entities" unique_id=1127288024 instance=ExtResource("2_rrl51")]
+position = Vector2(108, 140)
+script = ExtResource("3_6dke2")
+
+[node name="FloatWater" type="Node2D" parent="Entities" unique_id=1019947586]
+position = Vector2(136, 84)
+script = ExtResource("4_jqcix")
+water_id = "float"
+
+[node name="PoolWater" type="Node2D" parent="Entities" unique_id=1335796336]
+position = Vector2(200, 136)
+script = ExtResource("4_jqcix")
+size_cells = Vector2i(8, 2)
+water_id = "pool"
+
+[node name="Foreground" type="Node2D" parent="." unique_id=1762829948]
+
+[node name="WaterfallFront" type="Node2D" parent="Foreground" unique_id=504215512 instance=ExtResource("5_toudc")]
+position = Vector2(96, 92)
+script = ExtResource("6_tinjf")
+sheet_size = Vector2i(30, 72)
+
+[node name="SandFront" type="Node2D" parent="Foreground" unique_id=1424464908 instance=ExtResource("5_toudc")]
+position = Vector2(40, 112)
+script = ExtResource("6_tinjf")
+sheet_mode = 1
+sheet_size = Vector2i(48, 52)
+hole_radius = 8.0
+hole_feather = 4.0
+line_period = 2.0
+dash_on = 2.0
+dash_off = 2.0
+fall_speed = 24.0
+line_stagger = 3.0
+line_speed_spread = 0.2
+veil_alpha = 0.0
+veil_offset = 1.0
+veil_dash_on = 4.0
+veil_dash_off = 4.0
+veil_speed = 18.0
+veil_stagger = 2.0
+veil_spread = 0.2
+grain_alpha = 0.0
+grain_dash_on = 2.0
+grain_dash_off = 2.0
+grain_speed = 14.0
+grain_stagger = 2.0
+grain_spread = 0.2
+wave_amp = 0.0
+wave_rate = 0.0
+drift_amp = 0.0
+drift_wave_speed = 0.0

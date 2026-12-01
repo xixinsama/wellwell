@@ -1,6 +1,99 @@
-# 绘制水域房间（地图与初始水体）
+# 水域房间作者手册
 
-这份指南写给"自己画房间"的人：怎么铺地形、怎么放 `WaterBasin`/`WaterGate`、初始水怎么填、落差水柱怎么自动贴边，以及怎么让三池级联真正流起来。示例数值都来自 `water_cascade`（`tools/build_water_cascade.gd` 生成），可以直接对照。
+这份手册写给"自己画房间"的人。作者只需要摆两种水节点，运行时由 `WaterGrid` 统一接管查询（游泳、无人机阻挡、落水特效）：
+
+| 节点 | 干什么 | 什么时候用 |
+| :--- | :--- | :--- |
+| `StaticWater` | 一块固定的水，**原地不动、可以悬浮在空中** | 99% 的情况：水池、水帘、浮空水块 |
+| `FluidRegion` | 一块会流动、会下落的初始水体 | 想让水自己摊平、溢出、流进坑里的关卡 |
+
+> **默认选 `StaticWater`。** 它想放哪就放哪：贴地、贴墙、悬在半空、叠成阶梯都行，位置就是你摆的位置，
+> 不会因为格子解算而流动。只有当你**需要水流动**（瀑布砸下来摊开、池子溢过矮墙）时才用 `FluidRegion`。
+
+> 旧版的 `WaterSource`（无限水源）和 `WaterDrain`（排水闸）已经删除：造地形不再靠"往空间里灌水再抽走"，
+> 而是直接摆水块。
+
+## 0. 单位表
+
+| 字段 | 单位 | 含义 |
+| :--- | :--- | :--- |
+| `StaticWater.size_cells` | 格（8px） | 水块尺寸；节点原点就是水块**左上角** |
+| `StaticWater.wave_height` | px | 水面起伏幅度（纯视觉，不影响碰撞/游泳） |
+| `FluidRegion.size_cells` | 格（8px） | 会流动的初始水体矩形 |
+
+`StaticWater` 没有体积、没有流量、没有速率：它是不可变的水。想改水量就改 `size_cells`。
+
+## 1. 三分钟放一块水
+
+1. 在房间的 `RoomContent/Entities` 下新建 `Node2D`，挂 `res://addons/fluid_kit/runtime/water/static_water.gd`。
+2. 把节点拖到水块的**左上角**，`size_cells` 设成想要的格数。
+3. 想让水浮在空中的话，直接把它摆在离地的地方就行——它不会掉下来。
+
+编辑器里会画半透明蓝色矩形 + 顶边水位线 + `static water 8x4 <名字>`，运行前就能确认位置。
+
+## 2. gizmo 与参数
+
+选中节点就能看到：
+
+- 蓝色填充 = 水块范围，亮色顶线 = 水面（实际运行时会按 `wave_height` 起伏）；
+- 文字 `static water 8x4 float` = 尺寸 + `water_id`。
+
+常用导出：
+
+| 参数 | 默认 | 说明 |
+| :--- | :--- | :--- |
+| `size_cells` | `(8, 4)` | 水块尺寸，至少 1×1 |
+| `shallow_color` / `mid_color` / `deep_color` / `abyss_color` | 四段蓝 | 水面 → 池底的四段色阶（每 12px 一档，见 `docs/systems/water-and-mist.md`） |
+| `body_alpha` | 0.86 | 整块水的透明度 |
+| `wave_height` | 2.0 | 水面起伏像素；0 = 平直水面 |
+| `wave_length` | 26.0 | 一个波的宽度 |
+| `wave_speed` | 1.35 | 起伏速度 |
+| `caustic_strength` | 0.10 | 水下焦散亮度 |
+| `splash_scene` | 空 | 落水粒子；留空就只有涟漪没有水花 |
+
+水的**入水表现**不需要作者做任何事：每个水体都会再画一遍"没入层"（z 11，在玩家身前），
+把水面以下的玩家压暗、偏蓝并画出横过身体的水面线。**自定义可控角色的 `z_index` 必须低于 11**，
+否则它会重新画在水前面，看起来像站在水面上。
+
+运行时查询（`WaterGrid` 代理）：
+
+- `is_water_at(point)`：点在矩形内才算水，**水块下方一律是干的**；
+- `get_surface_y_at_point(point)`：点在矩形内 → 返回水块顶边；不在 → `INF`；
+- `get_flow_velocity_at_point(point)`：恒为 `0`，游泳者不会被推；
+- `request_splash_at(point, speed)`：转发给包含该点的水块。
+
+## 3. 和 `FluidRegion` 混用的规则
+
+一个房间可以同时有静态水块和会流动的水池，但**不要重叠**：重叠时同一片像素被画两次，
+`StaticWater` 会在 Inspector 里给出黄色警告。
+
+- 静态水块：不被解算，不进 `WaterGrid` 的格子，只回答查询；
+- `FluidRegion`：进解算，会流动；
+- 一个房间只要有任何一种水，`WaterGrid.is_ready()` 就是 true，玩家就能游泳——**不需要额外摆任何东西**。
+
+## 4. 常见坑
+
+| 现象 | 原因 / 修法 |
+| :--- | :--- |
+| 水块看不见 | 节点被裁出房间；或 `body_alpha = 0` |
+| 玩家在水里还是画在水前面 | 角色（或它的父节点）`z_index >= 11`，盖住了水的没入层；把角色放回 10 或更低 |
+| 水块下面也有水 | 那不是同一个水块：检查是否还有另一个 `StaticWater` / `FluidRegion` 盖住了那里 |
+| 玩家在水里不减速、直接沉下去 | 房间的水不是 `WaterGrid` 提供的。检查 `WorldRoot` 里 `WaterGrid` 是否被注册成房间扩展 |
+| 水块和池子重叠、闪 | 两者重叠；静态水块会让出像素，把其中一个挪开 |
+| 改了 `size_cells` 但编辑器没变 | `@tool` 脚本重画失败时，重开场景；运行时改尺寸需要重进房间 |
+
+## 5. 自检命令
+
+```powershell
+godot --headless --path . -s res://tests/run_runtime_suite.gd -- --group=world
+godot --headless --path . --check-only -s res://addons/fluid_kit/runtime/water/static_water.gd
+```
+
+---
+
+# 二：一维水柱（`WaterField`）
+
+示例数值都来自 `water_cascade`（`tools/build_water_cascade.gd` 生成），可以直接对照。
 
 ## 1. 模型速览（先理解这三件事）
 
@@ -111,7 +204,7 @@ C: position = (27*8, 19*8) size = (12, 1)   # 同上，空的
 
 ---
 
-# 二：2D 栅格流体（`WaterGrid` + `FluidRegion`）
+# 三：2D 栅格流体（`WaterGrid` + `FluidRegion`）
 
 上面那套是**一维水柱**：每个 x 只有一个水面，适合池塘、级联、瀑布。如果你想要 Noita 那种"每个格子都有水、水会在墙与墙之间流动、会从洞里漏下去"的效果，用这一套。
 
@@ -157,7 +250,7 @@ FluidRegion：position (2*8, 5*8)，size (17, 9)
 | `ripple_damping` | 1.1 | 波纹衰减（1/s），越小晃得越久 |
 | `shallow_color` / `deep_color` | 见节点 | 浅水/深水颜色 |
 
-放在 `scenes/runtime/world_root.tscn` 的 `WaterGrid` 节点上；房间里没有 `FluidRegion` 时它完全不启动。
+放在 `scenes/runtime/world_root.tscn` 的 `WaterGrid` 节点上。它只有在房间里存在 `FluidRegion` 或 `StaticWater` 时才"就绪"；只有静态水块时它不跑模拟（不建格子、不占 CPU），只负责回答查询。
 
 ## 4. 和玩家/代码交互
 

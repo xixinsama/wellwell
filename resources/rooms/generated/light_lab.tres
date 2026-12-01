@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="RoomData" format=3 uid="uid://diuhor8lppdro"]
 
-[ext_resource type="Script" path="res://addons/platformer_kit/world/data/room_data.gd" id="1_3ddpc"]
+[ext_resource type="Script" uid="uid://iffewvgc6ofw" path="res://addons/platformer_kit/world/data/room_data.gd" id="1_3ddpc"]
 
 [resource]
 script = ExtResource("1_3ddpc")
@@ -8,7 +8,7 @@ room_id = "light_lab"
 display_name = "光照实验"
 scene_path = "res://scenes/rooms/generated/light_lab/runtime.tscn"
 source_scene_path = "res://scenes/levels/test_world/light_lab.tscn"
-source_fingerprint = "b2031b96bc332c9addd0d6d5a510a62a068da41b0e750adb192dcd4ad481109c"
+source_fingerprint = "737a3ba5afc0e05e528b4463c67294e7f5c1a1c87e94082348739476ab2b4a90"
 terrain_scene_path = "res://scenes/rooms/generated/light_lab/terrain.tscn"
 entrance_ids = PackedStringArray()
 spawn_ids = PackedStringArray("start")

@@ -8,16 +8,16 @@
 [ext_resource type="Script" path="res://addons/platformer_kit/world/entities/world_door.gd" id="6_8ar21"]
 [ext_resource type="Resource" path="res://resources/worlds/dash_world.tres" id="7_qxkvw"]
 
-[node name="RoomRuntimeContent" type="Node2D" unique_id=85322119]
+[node name="RoomRuntimeContent" type="Node2D" unique_id=434409516]
 
-[node name="Entities" type="Node2D" parent="." unique_id=1422164175]
+[node name="Entities" type="Node2D" parent="." unique_id=1660190888]
 
-[node name="StartSpawn" type="Marker2D" parent="Entities" unique_id=642722700]
-position = Vector2(60, 80)
+[node name="StartSpawn" type="Marker2D" parent="Entities" unique_id=1356530571]
+position = Vector2(48, 64)
 script = ExtResource("1_ptft3")
 spawn_id = "start"
 
-[node name="PhantomWall" type="TileMapLayer" parent="Entities" unique_id=626997212 instance=ExtResource("2_25b0c")]
+[node name="PhantomWall" type="TileMapLayer" parent="Entities" unique_id=1942262552 instance=ExtResource("2_25b0c")]
 position = Vector2(56, 0)
 tile_map_data = PackedByteArray("AAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAACAAAAAAAAAAAAAAADAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAEAAEAAAAAAAAAAAADAAEAAAAAAAAAAAACAAEAAAAAAAAAAAABAAEAAAAAAAAAAAAAAAEAAAAAAAAAAAA=")
 tile_set = ExtResource("3_3sh5p")
@@ -26,7 +26,7 @@ script = ExtResource("4_sbwgk")
 
 [node name="WorldDoor" type="Node2D" parent="Entities" unique_id=1654413615 instance=ExtResource("5_hht7l")]
 z_index = 2
-position = Vector2(76, 80)
+position = Vector2(76, 64)
 script = ExtResource("6_8ar21")
 door_kind = 1
 activation_mode = 1
@@ -38,4 +38,4 @@ persistent_id = &"layer1_door0"
 entity_type = "world_door"
 persistent = true
 
-[node name="Foreground" type="Node2D" parent="." unique_id=263756473]
+[node name="Foreground" type="Node2D" parent="." unique_id=1371765472]

@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="RoomData" format=3 uid="uid://dl46x6juumdw2"]
 
-[ext_resource type="Script" path="res://addons/platformer_kit/world/data/room_data.gd" id="1_ki688"]
+[ext_resource type="Script" uid="uid://iffewvgc6ofw" path="res://addons/platformer_kit/world/data/room_data.gd" id="1_ki688"]
 
 [resource]
 script = ExtResource("1_ki688")
@@ -8,7 +8,7 @@ room_id = "test_fog_wide"
 display_name = "Test Room: two screens"
 scene_path = "res://scenes/rooms/generated/test_fog_wide/runtime.tscn"
 source_scene_path = "res://scenes/levels/test_world/test_fog_wide.tscn"
-source_fingerprint = "2ce59c8d69ac327e084bef7f01c3ef3a1c1ce7faa9ee2581188b9bc12c5fbe20"
+source_fingerprint = "e16afe5627fcc6fbf1ab6ef88f877914fa6f6992d13f79696aa993fdc2c8d0b1"
 terrain_scene_path = "res://scenes/rooms/generated/test_fog_wide/terrain.tscn"
 entrance_ids = PackedStringArray("to_west")
 spawn_ids = PackedStringArray("from_west")

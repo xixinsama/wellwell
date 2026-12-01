@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="RoomData" format=3 uid="uid://umaka2tjqhup"]
 
-[ext_resource type="Script" path="res://addons/platformer_kit/world/data/room_data.gd" id="1_lxb1f"]
+[ext_resource type="Script" uid="uid://iffewvgc6ofw" path="res://addons/platformer_kit/world/data/room_data.gd" id="1_lxb1f"]
 
 [resource]
 script = ExtResource("1_lxb1f")
@@ -8,7 +8,7 @@ room_id = "loop_entry"
 display_name = "入口竖井 · Entry Shaft"
 scene_path = "res://scenes/rooms/generated/loop_entry/runtime.tscn"
 source_scene_path = "res://scenes/levels/loop_world/loop_entry.tscn"
-source_fingerprint = "0c581d904c96f3a1fcbf773f3b6e5722d7a7fc5ffbab629b3d530ae5b973c492"
+source_fingerprint = "e5fadc40c33c19f47e04dd89c5a922b8e553e351aada275c698c598c3c81fbfb"
 terrain_scene_path = "res://scenes/rooms/generated/loop_entry/terrain.tscn"
 entrance_ids = PackedStringArray("east")
 spawn_ids = PackedStringArray("checkpoint", "start")

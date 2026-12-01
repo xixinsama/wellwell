@@ -60,6 +60,11 @@ func bind_field(field: Node) -> void:
 ## A room can hold two water systems: the 1D column field and the 2D grid. Only
 ## one of them is bound at a time, so the component prefers a ready field and
 ## falls back to any field in the group.
+##
+## The room decides which one is ready, and the room changes under this node all
+## the time, so the binding is re-resolved rather than cached forever: a component
+## that resolved the 1D field in a dry room would otherwise stay bound to it in a
+## room whose water lives in the grid.
 func _resolve_field() -> Node:
 	var fallback: Node = null
 	for node: Node in get_tree().get_nodes_in_group(&"water_field"):
@@ -70,6 +75,15 @@ func _resolve_field() -> Node:
 		if bool(node.call("is_ready")):
 			return node
 	return fallback
+
+
+## True when the bound field can still answer for the current room.
+func _field_is_live() -> bool:
+	if _field == null or not is_instance_valid(_field):
+		return false
+	if not _field.has_method("is_ready"):
+		return true
+	return bool(_field.call("is_ready"))
 
 
 func reset() -> void:
@@ -93,7 +107,7 @@ func step(context: RefCounted, intent: RefCounted, _environment: RefCounted, pro
 		_was_in_water = false
 		_emit_animation(false, Vector2.ZERO)
 		return false
-	if _field == null or not is_instance_valid(_field):
+	if not _field_is_live():
 		_field = _resolve_field()
 	_splash_timer = maxf(_splash_timer - maxf(delta, 0.0), 0.0)
 	if _field == null or not bool(_field.call("is_ready")):

@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/platformer_kit/world/entities/spawn_point.gd" id="1_bghxd"]
+
+[node name="bench_06_dash_ledge" type="Node2D" unique_id=105443505]
+
+[node name="start" type="Marker2D" parent="." unique_id=30337360]
+position = Vector2(16, 152)
+script = ExtResource("1_bghxd")
+spawn_id = "start"
+
+[node name="goal" type="Marker2D" parent="." unique_id=907326810]
+position = Vector2(208, 104)
+script = ExtResource("1_bghxd")
+spawn_id = "goal"

@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="RoomData" format=3 uid="uid://dnk618heg82er"]
 
-[ext_resource type="Script" path="res://addons/platformer_kit/world/data/room_data.gd" id="1_fqh74"]
+[ext_resource type="Script" uid="uid://iffewvgc6ofw" path="res://addons/platformer_kit/world/data/room_data.gd" id="1_fqh74"]
 
 [resource]
 script = ExtResource("1_fqh74")
@@ -8,7 +8,7 @@ room_id = "loop_relay"
 display_name = "终点滑轨 · Relay Shaft"
 scene_path = "res://scenes/rooms/generated/loop_relay/runtime.tscn"
 source_scene_path = "res://scenes/levels/loop_world/loop_relay.tscn"
-source_fingerprint = "d38f981b878215b2e074abb6a596c7ec81608b4fb3a8cf27549dc546452fcec5"
+source_fingerprint = "e448cfc3c1f17693ca87bc3b9f641f83078d62b4ce1e2d8fb527e87bfeb25975"
 terrain_scene_path = "res://scenes/rooms/generated/loop_relay/terrain.tscn"
 entrance_ids = PackedStringArray("east", "south")
 spawn_ids = PackedStringArray("checkpoint", "from_gallery", "start")
