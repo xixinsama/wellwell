@@ -38,7 +38,7 @@ dependency rules. Then pick the folder for the work in front of you.
 | [systems/terrain-highlight.md](systems/terrain-highlight.md) | Solid-tile highlight pass. |
 | [systems/player-effects.md](systems/player-effects.md) | Jump/land/respawn particle effects. |
 | [systems/water-and-mist.md](systems/water-and-mist.md) | Water basins, gas atmosphere, the demo rooms. |
-| [systems/water-authoring.md](systems/water-authoring.md) | Painting a water room from scratch: source/drain gizmos, units, warnings. |
+| [systems/water-authoring.md](systems/water-authoring.md) | Placing water: static blocks you can hang in mid-air, when to use a flowing region, units and gotchas. |
 | [systems/drone.md](systems/drone.md) | The session-level drone: gravity-free flight, water blocking, cross-room state. |
 | [systems/loop-world.md](systems/loop-world.md) | The Loop Cistern showcase world. |
 

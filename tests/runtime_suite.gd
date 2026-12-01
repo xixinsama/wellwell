@@ -75,6 +75,7 @@ const TESTS: Array[Script] = [
 	preload("res://tests/world/test_light_field.gd"),
 	preload("res://tests/world/test_normal_field.gd"),
 	preload("res://tests/world/test_terrain_highlight.gd"),
+	preload("res://tests/world/test_static_water.gd"),
 	preload("res://tests/world/test_tilesets.gd"),
 	preload("res://tests/world/test_water_grid.gd"),
 	preload("res://tests/world/test_world_contract.gd"),

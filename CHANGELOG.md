@@ -21,16 +21,27 @@ All notable Platformer Kit changes are recorded here. The project follows Semant
   `game/shaders/foreground_cutout.gdshader`): pixel curtains that draw in front
   of the hero — falling water and drifting sand — with a circular hole punched
   around the player and a 4x4 Bayer dither ring 8 times a second re-rolled, so
-  the hole reads as a shimmering edge instead of a hard circle.
+  the hole reads as a shimmering edge instead of a hard circle. The curtain is
+  built from falling vertical dashed lines: sand is a 1 px line every 2 px with a
+  2 px/2 px dash, water is a 1 px line every 6 px with a 16 px/16 px dash, and
+  every line has its own start offset and its own speed, so the lines fall in
+  waves instead of marching down as one wall. Water adds two more layers: a dense
+  grain tier whose dash phase rides a sine wave across the sheet, and a long
+  horizontal wave that pushes the whole pattern one pixel sideways and travels
+  downward with the water. The curtain is a field of independent strands, not a
+  displaced copy of what is behind it, so the player behind the water is never
+  warped.
 - **Wide-room backdrop parallax** (`game/world/backdrop_parallax.gd`): a
   multi-chunk room now gets a tiled base plate plus two haze layers that scroll
   at 0.6x and 0.35x of the camera delta. One-screen rooms keep exactly one
   opaque plate and never write an offset.
-- Water authoring: `WaterSource` and `WaterDrain` draw labelled gizmos (radius,
-  rectangle, flow arrows, level rise/drop in px per second, seconds to fill the
-  region), warn through `_get_configuration_warnings()` when the room has no
-  `FluidRegion` or the node sits outside it, and a lone source can carry its own
-  implicit region so "just place a source" now produces water.
+- **Static water** (`addons/fluid_kit/runtime/water/static_water.gd`): a rectangle
+  of water that never moves. Place it anywhere — against a wall, stacked, or in
+  mid-air — and it stays exactly there, because nothing is simulated. `WaterGrid`
+  answers the swimming, drone-blocking and splash queries for it, so a room built
+  only from static blocks has no cell fluid, no step and no texture upload, yet the
+  player still swims. The body draws itself with an undulating surface, a depth
+  gradient and drifting caustics, and previews in the editor.
 - Celeste-style movement rules: run acceleration with over-speed friction,
   variable jump with apex half gravity, dash freeze/end speed/dash-attack
   window, no-grab wall grab/climb/stamina, wall jump/climb jump conversion,
@@ -190,9 +201,11 @@ All notable Platformer Kit changes are recorded here. The project follows Semant
 - The hold ring hovered below the actor instead of above it: its screen mapping
   multiplied the ring's own canvas transform into the chain, so the target
   depended on the position being computed.
-- `WaterSource` injected its **running total** every physics tick instead of the
-  per-tick volume, so `volume_per_second` produced quadratic growth and the
-  painted rate meant nothing. It now feeds one tick's worth at a time.
+- The player's water component stayed bound to whichever field it resolved first:
+  it only re-resolved when the field node died, so a hero that booted in a room
+  without water kept the 1D field for the whole session and never swam in a room
+  whose water lives in the grid (static water included). It now re-resolves when
+  the bound field is no longer ready for the current room.
 - The drone no longer flies through water: the "already submerged, stop
   blocking so it cannot get stuck" escape hatch was testing the four body probes
   instead of the centre, so a probe touching the surface disabled blocking and
@@ -261,6 +274,12 @@ All notable Platformer Kit changes are recorded here. The project follows Semant
 
 ### Removed
 
+- Removed `WaterSource` and `WaterDrain`. Building water by injecting volume at one
+  point and deleting it at another is gone: place a `StaticWater` block where the
+  water should be (it can hang in mid-air), or a `FluidRegion` when it has to flow.
+  `room_00_00` now shows both a floating block and a floor pool. The source/drain
+  gizmos, the `implicit_region_cells` fallback in `WaterGrid` and the three tests
+  that covered them are gone with them.
 - Removed `game/world/fog_door.gd` and its unused `door_id` export; migrate
   room overrides to the component prefab (`MIGRATION.md`).
 - Removed `PingPongMotionComponent2D`; migrate authored platforms to `WaypointMotionComponent2D`.

@@ -13,14 +13,33 @@
 
 | 参数 | 默认 | 作用 |
 | :--- | :--- | :--- |
-| `sheet_mode` | `0` 落水 | 图案：0 水帘 / 1 沙幕 |
+| `sheet_mode` | `0` 落水 | 图案：0 水帘 / 1 沙幕；**切换模式会装入该模式的整套参数** |
 | `sheet_size` | `(20, 56)` | 板子像素尺寸，图案就按这个分辨率逐像素生成 |
 | `hole_radius` | `11.0` | 圆孔半径 px（玩家 10×10，11 够露出全身） |
 | `hole_feather` | `5.0` | 抖动环宽度 px，0 = 硬边 |
 | `drift_speed` | `1.0` | 流动速度倍率，0 冻结 |
-| `sheet_opacity` | `0.85` | 整块不透明度上限 |
-| `sheet_tint` | 蓝 | 水帘蓝、沙幕暖沙色 |
+| `sheet_opacity` | `0.9` | 整块不透明度上限 |
+| `sheet_tint` | 白 | 最终乘色；水/沙的本色由着色器按模式给，这里保持白色 |
 | `sheet_z_index` | `11` | 绘制深度，见下 |
+| `line_period` / `line_width` | 水 6 / 1 | 竖线周期与线宽，竖线间隔 = `line_period - line_width` |
+| `dash_on` / `dash_off` | 水 16 / 16 | 虚线：实多少 px、空多少 px |
+| `fall_speed` | 水 68 | 下落速度 px/s |
+| `line_stagger` | 水 26 | **每根竖线起始错开的距离 px**，让线一根接一根落下而不是整排一起落 |
+| `line_speed_spread` | 水 0.5 | **每根竖线自己的速度浮动**，±50%，所以越落越不同步 |
+| `veil_alpha` / `veil_offset` / `veil_dash_on` / `veil_dash_off` | 水 0.30 / 3 / 22 / 10 | 更透明的第二档竖线，给水帘做明暗层次 |
+| `grain_alpha` / `grain_period` / `grain_dash_on` / `grain_dash_off` | 水 0.14 / 2 / 3 / 5 | 最密最淡的一档，冲刷感 |
+| `wave_amp` / `wave_length` / `wave_rate` | 水 2.5 / 18 / 2.0 | 第一层：竖条相位被正弦波推上推下的幅度、波长、速度 |
+| `drift_amp` / `drift_length` / `drift_wave_speed` | 水 1 / 44 / 26 | 第三层：整片图案被长正弦横向推的距离、波长、**向下**移动速度 |
+
+两种模式的出厂值（`SAND_PRESET` / `WATER_PRESET` 在 `foreground_sheet.gd`）：
+
+| | 沙 | 水 |
+| :--- | :--- | :--- |
+| 竖线 | 1px 实 / 1px 空（周期 2） | 1px 实 / 5px 空（周期 6） |
+| 虚线 | 2px 实 / 2px 空 | 16px 实 / 16px 空 |
+| 下落 | 24 px/s | 68 px/s（比沙快，但比"整排一起落"慢） |
+| 交错 | 3px | 26px，且每线速度 ±50% |
+| 第一层 / 第三层 | 关 | 开 |
 
 ## 为什么是 z_index = 11
 
@@ -46,14 +65,47 @@
 `game/world/foreground_sheet.gd` 里的 `cutout_mask` / `bayer4` / `dithered_mask` 是同一套数学的
 纯函数版本，`tests/game/test_foreground_sheet.gd` 直接验证它们，不需要截图。
 
-## 两套图案
+## 三层图案
 
-- **落水（`mode 0`）**：每一列一个哈希相位/速度（`hash(vec2(px.x, 3))`），
-  `fract((px.y + t*55*drift*(0.6+0.8*seed)) / (4+seed*6))` 得到该列"水珠段"的进度；
-  `step` 切出亮段和两珠之间的空隙，亮度 0.10–1.0（空隙接近全透，所以水帘不闷），
-  再叠列内颗粒噪声和随周期变化的端点，边缘不齐。
-- **流沙（`mode 1`）**：同样的思路转向 90 度，相位按 2×2 颗粒块（`floor(px/2)`）分配，
-  亮度 0.14–1.0，再乘一层沿 y 缓慢下走的正弦带状明暗，读起来是"沙幕在横向渗"。
+**第二层（两种模式都有）：下落竖虚线。** 每根竖线有**自己的起始偏移**（`line_stagger`）和
+**自己的速度**（`line_speed_spread`）：
+
+    line_index = floor(pattern_x / line_period)                 # 这根线是谁
+    stagger    = round((hash(line_index,11) - 0.5) * 2 * line_stagger)
+    speed      = fall_speed * (1 + (hash(line_index,17) - 0.5) * 2 * spread)
+    dash_phase = mod(px.y - floor(t * speed) + stagger, dash_on + dash_off)
+    实线 = mod(pattern_x, line_period) < line_width && dash_phase < dash_on
+
+所以第一根线落到 12px 时第二根才刚开始，第三根又在别的位置——这正是"交错落下"。
+`line_stagger` 负责起始差，`line_speed_spread` 负责越落越不同步（水用 26px / ±50%，
+沙只用 3px / ±20%，因为沙的虚线周期只有 4px，错太多就糊了）。
+
+**第一层（仅水）：正弦抖动。** `grain` 这一档的虚线相位被一条横向正弦波推上推下：
+
+    grain_wave = round(sin(x * 2π / wave_length + t * wave_rate) * wave_amp)
+
+相邻竖条因此排成一条会动的波，而不是各摇各的噪声。`wave_amp` 是上下偏移量（2.5px），
+`wave_length` 是波长（18px），`wave_rate` 是动画速度。
+
+**第三层（仅水）：横向下落的慢波。** 把整片图案按一条很长的正弦横向推 1px：
+
+    drift_phase = (y - t * drift_wave_speed) * 2π / drift_length
+    pattern_x += round(sin(drift_phase) * drift_amp)
+
+关键是 `y - t*speed`：波形随时间**向下走**，和落水同向（`drift_wave_speed` 26 px/s，
+`drift_length` 44px，`drift_amp` 1px）。它只推图案，圆孔仍按原始 `px` 算，所以玩家的可视窗口不会跟着抖。
+
+## 实测（冻结帧 + 逐像素统计，`room_00_00`）
+
+| | 实测 | 期望 |
+| :--- | :--- | :--- |
+| 沙：竖线列 | 26,0,26,0…（1 实 1 空） | 周期 2 |
+| 沙：纵向游程 | 2 实 / 2 空 | 2 / 2 |
+| 水：线列位置 | 0, 6, 12, 18, 24 | 周期 6 |
+| 水：虚线长度 | 16 px | 16 / 16 |
+| 水：每线起始 | 0, 12, 5, 10, 24 px | 互不相同 = 交错 |
+| 水：每线速度 | 80/60/105/55/45 px/s | 均值 69 ≈ 68，±50% |
+| 水：覆盖率 | 8.3% | 1/6 × 1/2 |
 
 ## 单房间烘焙
 

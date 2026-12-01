@@ -10,10 +10,13 @@ extends Node2D
 ## SolidTiles, so a wall placed inside a region simply takes its volume away.
 ##
 ## Bound through WorldSession.register_room_extension, like WaterField, and inert
-## in a room without FluidRegion markers unless a WaterSource carries its own
-## implicit region (`implicit_region_cells`). The grid runs at a fixed rate, sleeps
-## when it comes to rest, uploads its texture at 30 Hz and joins the
-## "water_field" group, so PlayerWaterMotion can swim in it without changes.
+## in a room without FluidRegion markers or static bodies. The grid runs at a
+## fixed rate, sleeps when it comes to rest, uploads its texture at 30 Hz and joins
+## the "water_field" group, so PlayerWaterMotion can swim in it without changes.
+##
+## StaticWater bodies are collected on room entry and answered here as well: they
+## are not simulated (they never fall or spread) but the swimming, drone and splash
+## queries have to see them, and this node is the room's single water facade.
 
 signal splash_requested(world_position: Vector2, power: float)
 
@@ -21,8 +24,8 @@ const GRID_SHADER := preload("res://addons/fluid_kit/runtime/water/water_grid.gd
 const CHUNK_PIXELS := Vector2(320.0, 180.0)
 const TILE_PIXELS := 8.0
 const REGION_GROUP := &"fluid_region"
+const STATIC_GROUP := &"static_water"
 const WATER_GROUP := &"water_field"
-const SOURCE_GROUP := &"water_source"
 ## Water surface texture upload rate. The simulation still runs at sim_hz.
 const UPLOAD_INTERVAL := 1.0 / 30.0
 ## Depth the render maps to the deepest colour.
@@ -71,6 +74,8 @@ const RIPPLE_MIN_REACH_CELLS := 8
 const RIPPLE_BODY_TOLERANCE_CELLS := 2.5
 
 var _sim: GridWater
+## StaticWater bodies in this room. Not simulated; they only answer queries.
+var _static_bodies: Array[Node] = []
 var _room_rect := Rect2()
 var _origin_chunk := Vector2i.ZERO
 var _terrain: Node
@@ -132,10 +137,12 @@ func bind_room_with_origin(room_data: Variant, terrain_root: Node, origin_chunk:
 		Vector2(room_cell_rect.position) * Vector2(RoomGrid.DEFAULT_CELL_SIZE),
 		Vector2(room_cell_rect.size) * Vector2(RoomGrid.DEFAULT_CELL_SIZE)
 	)
+	_static_bodies = _collect_static_bodies()
 	var regions := _collect_region_nodes()
 	if regions.is_empty():
-		# Nothing to simulate: a room without a FluidRegion is a valid, inert room
-		# for this extension, exactly like a room without basins for WaterField.
+		# Nothing to simulate. A room with only static water is complete and
+		# ready: the bodies answered by the queries below need no simulation, and
+		# a room with neither is a valid, inert room for this extension.
 		return true
 
 	var cells := Vector2i(
@@ -173,6 +180,7 @@ func bind_room_with_origin(room_data: Variant, terrain_root: Node, origin_chunk:
 func clear_room() -> void:
 	_clear_ripples()
 	_sim = null
+	_static_bodies.clear()
 	_room_rect = Rect2()
 	_solid_tiles = null
 	_terrain = null
@@ -195,7 +203,13 @@ func bind_player(player: Node2D) -> void:
 
 # ---------------------------------------------------------------------------- queries
 
+## True when this room holds anything swimmable: a simulated pool or at least one
+## static body. PlayerWaterMotion binds a ready field, so a room built only from
+## static water swims through this node.
 func is_ready() -> bool:
+	for body: Node in _static_bodies:
+		if is_instance_valid(body):
+			return true
 	return _sim != null
 
 
@@ -203,15 +217,24 @@ func get_room_rect() -> Rect2:
 	return _room_rect
 
 
+func get_static_body_count() -> int:
+	return _static_bodies.size()
+
+
 func has_water_at(world_x: float) -> bool:
-	if _sim == null:
-		return false
-	return _sim.surface_y_at(Vector2(world_x, _room_rect.position.y)) != INF
+	return get_surface_y_at(world_x) != INF
 
 
-## Water surface in the column of world_x: the first surface below the top of the
+## Water surface in the column of world_x: a static body's top edge when the
+## column crosses one, otherwise the first simulated surface below the top of the
 ## room. INF when the column is dry.
 func get_surface_y_at(world_x: float) -> float:
+	for body: Node in _static_bodies:
+		if not is_instance_valid(body):
+			continue
+		var rect: Rect2 = body.call("get_world_rect")
+		if world_x >= rect.position.x and world_x <= rect.end.x:
+			return rect.position.y
 	if _sim == null:
 		return INF
 	return _sim.surface_y_at(Vector2(world_x, _room_rect.position.y))
@@ -221,16 +244,27 @@ func get_surface_y_at(world_x: float) -> float:
 ## otherwise the first surface below it. This is the query a body should use,
 ## because a column can hold water on a ledge and again on the floor.
 func get_surface_y_at_point(point: Vector2) -> float:
+	var body := _static_body_at(point)
+	if body != null:
+		return float(body.call("get_surface_y_at_point", point))
 	if _sim == null:
 		return INF
 	return _sim.surface_y_at(point)
 
 
 func is_water_at(point: Vector2) -> bool:
+	if _static_body_at(point) != null:
+		return true
 	return _sim != null and _sim.is_water_at(point)
 
 
 func get_depth_at(world_x: float) -> float:
+	for body: Node in _static_bodies:
+		if not is_instance_valid(body):
+			continue
+		var rect: Rect2 = body.call("get_world_rect")
+		if world_x >= rect.position.x and world_x <= rect.end.x:
+			return rect.size.y
 	if _sim == null:
 		return 0.0
 	var surface := _sim.surface_y_at(Vector2(world_x, _room_rect.position.y))
@@ -251,9 +285,22 @@ func get_flow_velocity_at(world_x: float) -> float:
 
 
 func get_flow_velocity_at_point(point: Vector2) -> float:
+	# Static water is still: a swimmer inside it must not be pushed.
+	if _static_body_at(point) != null:
+		return 0.0
 	if _sim == null:
 		return 0.0
 	return _sim.flow_x_at(point)
+
+
+## The static body whose rectangle contains `point`, or null.
+func _static_body_at(point: Vector2) -> Node:
+	for body: Node in _static_bodies:
+		if not is_instance_valid(body):
+			continue
+		if bool(body.call("is_water_at", point)):
+			return body
+	return null
 
 
 ## Called by the player on water entry and on a surface hop. Only the x is known,
@@ -267,6 +314,13 @@ func get_cell_image() -> Image:
 
 
 func request_splash(world_x: float, impact_speed: float) -> void:
+	var surface := get_surface_y_at(world_x)
+	if surface == INF:
+		return
+	var body := _static_body_at(Vector2(world_x, surface + 1.0))
+	if body != null:
+		body.call("request_splash_at", Vector2(world_x, surface + 1.0), impact_speed)
+		return
 	if _sim == null:
 		return
 	_notify_splash(Vector2(world_x, _room_rect.position.y), impact_speed)
@@ -275,6 +329,16 @@ func request_splash(world_x: float, impact_speed: float) -> void:
 ## Same, at a point: the ripple and the droplets land on the water body the point
 ## is in (or the next one below it), never on a pool higher up.
 func request_splash_at(point: Vector2, impact_speed: float) -> void:
+	var body := _static_body_at(point)
+	if body != null:
+		body.call("request_splash_at", point, impact_speed)
+		# A block only needs to carry its own effect when it wants a different one;
+		# otherwise the room's splash does the work, so a fresh block placed in any
+		# room has feedback with no wiring.
+		if not ("splash_scene" in body) or body.get("splash_scene") == null:
+			var surface := float(body.call("get_surface_y_at_point", point))
+			_spawn_splash(point.x, surface, clampf(impact_speed / 300.0, 0.0, 1.4))
+		return
 	if _sim == null:
 		return
 	_notify_splash(point, impact_speed)
@@ -434,7 +498,13 @@ func remove_water(point: Vector2, radius: float, volume: float) -> float:
 
 func get_debug_state() -> Dictionary:
 	if _sim == null:
-		return {"ready": false, "cells": 0, "volume": 0.0, "active": false}
+		return {
+			"ready": is_ready(),
+			"cells": 0,
+			"volume": 0.0,
+			"active": false,
+			"static_bodies": _static_bodies.size(),
+		}
 	var state := _sim.get_debug_state()
 	state["ready"] = true
 	state["step_ms"] = _step_ms
@@ -442,6 +512,7 @@ func get_debug_state() -> Dictionary:
 	state["uploads"] = _uploads
 	state["region_volume"] = _region_volume
 	state["region_cells"] = _region_cells
+	state["static_bodies"] = _static_bodies.size()
 	return state
 
 
@@ -481,27 +552,20 @@ func _resolve_terrain(terrain_root: Node) -> Node:
 	return null
 
 
-## The rectangles that seed the grid, in authored priority order.
+## The rectangles that seed the simulated grid.
 ##
-## Authored FluidRegion markers always win. A WaterSource is never counted as one:
-## the source also joins the region group (it implements get_world_rect), and a
-## room that already has a FluidRegion must keep exactly its authored volume.
-## Only when the room has no marker does a source with a non-zero
-## `implicit_region_cells` stand in for one, so a room can be built from a single
-## source without touching a second marker.
+## StaticWater bodies are never counted here: they are not simulated, they are
+## answered by the query layer (see `get_static_body_count`). A room can use both
+## at once, as long as the bodies and the regions do not overlap.
 func _collect_region_nodes() -> Array[Node]:
+	return _collect_nodes(REGION_GROUP, _room_rect)
+
+
+## The static water bodies that belong to this room, in tree order.
+func _collect_static_bodies() -> Array[Node]:
 	var result: Array[Node] = []
-	for node: Node in _collect_nodes(REGION_GROUP, _room_rect):
-		if node.is_in_group(SOURCE_GROUP):
-			continue
-		result.append(node)
-	if not result.is_empty():
-		return result
-	for node: Node in _collect_nodes(SOURCE_GROUP, _room_rect):
-		if not node.has_method(&"get_world_rect") or not ("implicit_region_cells" in node):
-			continue
-		var implicit_cells: Variant = node.get("implicit_region_cells")
-		if implicit_cells == null or Vector2i(implicit_cells) == Vector2i.ZERO:
+	for node: Node in _collect_nodes(STATIC_GROUP, _room_rect):
+		if node.has_method(&"is_ready") and not bool(node.call("is_ready")):
 			continue
 		result.append(node)
 	return result

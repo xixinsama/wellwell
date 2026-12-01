@@ -1,82 +1,87 @@
 # 水域房间作者手册
 
-这份手册写给"自己画房间"的人。作者只需要摆三种水节点，解算器（`WaterField` 一维水柱 / `WaterGrid` 二维格子水）运行时会自己接管：
+这份手册写给"自己画房间"的人。作者只需要摆两种水节点，运行时由 `WaterGrid` 统一接管查询（游泳、无人机阻挡、落水特效）：
 
 | 节点 | 干什么 | 什么时候用 |
 | :--- | :--- | :--- |
-| `WaterSource` | 每秒注入体积，永不枯竭 | 瀑布源头、补水池 |
-| `WaterDrain` | 每秒删掉体积 | 瀑布落点、排空池子 |
-| `FluidRegion` | 一块矩形初始水体 | 房间开局就该有水的池子 |
+| `StaticWater` | 一块固定的水，**原地不动、可以悬浮在空中** | 99% 的情况：水池、水帘、浮空水块 |
+| `FluidRegion` | 一块会流动、会下落的初始水体 | 想让水自己摊平、溢出、流进坑里的关卡 |
 
-> 只想快速摆一个瀑布：看第 1 节；想搞懂单位换算：第 0 节；"放了水源却没水"：第 3、4 节。
+> **默认选 `StaticWater`。** 它想放哪就放哪：贴地、贴墙、悬在半空、叠成阶梯都行，位置就是你摆的位置，
+> 不会因为格子解算而流动。只有当你**需要水流动**（瀑布砸下来摊开、池子溢过矮墙）时才用 `FluidRegion`。
 
-## 0. 单位表（先看这张）
+> 旧版的 `WaterSource`（无限水源）和 `WaterDrain`（排水闸）已经删除：造地形不再靠"往空间里灌水再抽走"，
+> 而是直接摆水块。
 
-体积的单位是 **px²**（一列水的"质量"；液面高度 = 体积 / 列宽，列宽 1px）。所以：
+## 0. 单位表
 
 | 字段 | 单位 | 含义 |
 | :--- | :--- | :--- |
-| `WaterSource.volume_per_second` | px²/秒 | 每秒注入的体积 |
-| `WaterSource.radius` | px | 水柱半宽；覆盖 `2*radius+1` 列 |
-| 水源的液面上升 | px/秒 | `volume_per_second / (2*radius+1)` |
-| `WaterDrain.volume_per_second` | px²/秒 | 每秒抽走的体积 |
-| `WaterDrain.size` | px | 矩形；按 `size.x` 列分摊 → 液面 `volume_per_second / size.x` px/秒 |
-| `FluidRegion.size_cells` | 格（8px） | 初始水体矩形 |
+| `StaticWater.size_cells` | 格（8px） | 水块尺寸；节点原点就是水块**左上角** |
+| `StaticWater.wave_height` | px | 水面起伏幅度（纯视觉，不影响碰撞/游泳） |
+| `FluidRegion.size_cells` | 格（8px） | 会流动的初始水体矩形 |
 
-两个立刻能用的结论：
+`StaticWater` 没有体积、没有流量、没有速率：它是不可变的水。想改水量就改 `size_cells`。
 
-- `volume_per_second = 88`、`radius = 5` → 11 列 → **液面 8.0 px/秒**，正好一格/秒。想让水涨得快先加体积/秒，不是加半径：半径越大，同样的水摊得越薄。
-- 排水闸 `size.x = 16`、`volume_per_second = 4000` → **液面 -250 px/秒**。排水速率必须大于水源，池子才会降。
+## 1. 三分钟放一块水
 
-## 1. 三步造瀑布
+1. 在房间的 `RoomContent/Entities` 下新建 `Node2D`，挂 `res://addons/fluid_kit/runtime/water/static_water.gd`。
+2. 把节点拖到水块的**左上角**，`size_cells` 设成想要的格数。
+3. 想让水浮在空中的话，直接把它摆在离地的地方就行——它不会掉下来。
 
-1. **摆 `WaterSource`**：放在崖口，`radius` 4~8（半格到一格）。按"想要的液面速度 × 列数"反推体积/秒：想 8px/秒、半径 5 → `8 × 11 = 88`。
-2. **摆 `WaterDrain`**：放在瀑布落点，矩形盖住落水范围。`volume_per_second` 至少是水源的 1.2 倍，否则水会越积越多。
-3. **需要时才摆 `FluidRegion`**：想让房间开局就有一池水、或让水在远离水源的地方也能积起来，就放一个（`size_cells` 是格数）。只想要一柱水就跳过这步，让水源自带区域（第 3 节）。
+编辑器里会画半透明蓝色矩形 + 顶边水位线 + `static water 8x4 <名字>`，运行前就能确认位置。
 
-## 2. gizmo 怎么读
+## 2. gizmo 与参数
 
-选中节点后编辑器里直接画出来，不用运行：
+选中节点就能看到：
 
-- 水源：半透明圆 = 水柱半径，圆心十字 = 出水点，向下小箭头 = 流向；右上三行字：
-  - `r=5px (0.6格)`：半径，括号里换算成 8px 的格；
-  - `+88/s → 液面 8.0px/s`：每秒注入多少 px²，以及它让这一柱液面每秒涨多少；
-  - `灌满全池还需 ~73s`：房间里的 `FluidRegion` 面积 ÷ 体积/秒（不扣墙，只作量级参考）。
-- 排水闸：矩形 + 45° 斜线阴影 + 四边向内的箭头；文字是 `16×4px (2.0×0.5格)` 和 `-4000/s → 液面 -250.0px/s`。
+- 蓝色填充 = 水块范围，亮色顶线 = 水面（实际运行时会按 `wave_height` 起伏）；
+- 文字 `static water 8x4 float` = 尺寸 + `water_id`。
 
-这些数字和运行时是同一套公式：`WaterSource.get_level_rise_per_second()`、`get_seconds_to_fill()`、`WaterDrain.get_level_drop_per_second()`。
+常用导出：
 
-## 3. `implicit_region_cells`（没有 FluidRegion 也要能成池）
+| 参数 | 默认 | 说明 |
+| :--- | :--- | :--- |
+| `size_cells` | `(8, 4)` | 水块尺寸，至少 1×1 |
+| `shallow_color` / `deep_color` | 浅蓝 / 深蓝 | 水面和底部的颜色 |
+| `body_alpha` | 0.86 | 整块水的透明度 |
+| `wave_height` | 2.0 | 水面起伏像素；0 = 平直水面 |
+| `wave_length` | 26.0 | 一个波的宽度 |
+| `wave_speed` | 1.35 | 起伏速度 |
+| `caustic_strength` | 0.10 | 水下焦散亮度 |
+| `splash_scene` | 空 | 落水粒子；留空就只有涟漪没有水花 |
 
-`WaterGrid` 只在房间里有 `FluidRegion`（或别的自带区域的节点）时才启动。一个只放了水源的房间本来什么都不发生——这正是"放了水源却没水"的坑。选中节点时 Inspector 会给出黄色警告。
+运行时查询（`WaterGrid` 代理）：
 
-`WaterSource.implicit_region_cells`（默认 `(0, 24)`）让水源自己当区域：
+- `is_water_at(point)`：点在矩形内才算水，**水块下方一律是干的**；
+- `get_surface_y_at_point(point)`：点在矩形内 → 返回水块顶边；不在 → `INF`；
+- `get_flow_velocity_at_point(point)`：恒为 `0`，游泳者不会被推；
+- `request_splash_at(point, speed)`：转发给包含该点的水块。
 
-- `x = 0`：宽度按半径自动（`2*radius+1` px 向上取整到 8px 格）；
-- `y`：从水源往下多少格（24 = 192px）；
-- `Vector2i.ZERO`：关掉自带区域。
+## 3. 和 `FluidRegion` 混用的规则
 
-**注意**：和 `FluidRegion` 一样，这个矩形进房时是**被填满**的，不是空水池；它负责让解算器启动并提供一块初始水。
+一个房间可以同时有静态水块和会流动的水池，但**不要重叠**：重叠时同一片像素被画两次，
+`StaticWater` 会在 Inspector 里给出黄色警告。
 
-**优先级**：房间里有显式 `FluidRegion` 时，水源的自带区域会被忽略，绝不会重复计体积——现有房间的行为不变。
+- 静态水块：不被解算，不进 `WaterGrid` 的格子，只回答查询；
+- `FluidRegion`：进解算，会流动；
+- 一个房间只要有任何一种水，`WaterGrid.is_ready()` 就是 true，玩家就能游泳——**不需要额外摆任何东西**。
 
 ## 4. 常见坑
 
 | 现象 | 原因 / 修法 |
 | :--- | :--- |
-| 水源/排水闸完全没反应 | 房间没有 `FluidRegion`；选中节点看 Inspector 的黄色警告，或给水源设 `implicit_region_cells` |
-| 水"漏掉"、池子不涨 | 水源在 `FluidRegion` 矩形之外（警告会提示）。把水柱放进区域，或把区域罩住落水点 |
-| 水柱像一条细线 | `radius < 8`（不到一格）。至少一格宽（radius 8 → 17 列） |
-| 液面涨得比想象慢 | 单位是 px²/秒，不是 px/秒；除以 `2*radius+1` 才是液面速度 |
-| 池子永远排不干 | 排水闸的 px²/秒小于水源；按 `size.x` 反推需要的速率 |
-| 尺寸改成 0 后没反应 | `size` 有 0 分量，节点永不生效（Inspector 警告） |
-| 改了 `implicit_region_cells` 没变化 | 区域只在进房（`bind_room_with_origin`）时读取；改完重新进入房间 |
+| 水块看不见 | 节点被裁出房间；或 `body_alpha = 0` |
+| 水块下面也有水 | 那不是同一个水块：检查是否还有另一个 `StaticWater` / `FluidRegion` 盖住了那里 |
+| 玩家在水里不减速、直接沉下去 | 房间的水不是 `WaterGrid` 提供的。检查 `WorldRoot` 里 `WaterGrid` 是否被注册成房间扩展 |
+| 水块和池子重叠、闪 | 两者重叠；静态水块会让出像素，把其中一个挪开 |
+| 改了 `size_cells` 但编辑器没变 | `@tool` 脚本重画失败时，重开场景；运行时改尺寸需要重进房间 |
 
 ## 5. 自检命令
 
 ```powershell
 godot --headless --path . -s res://tests/run_runtime_suite.gd -- --group=world
-godot --headless --path . --check-only -s res://addons/fluid_kit/runtime/water/water_source.gd
+godot --headless --path . --check-only -s res://addons/fluid_kit/runtime/water/static_water.gd
 ```
 
 ---
@@ -240,7 +245,7 @@ FluidRegion：position (2*8, 5*8)，size (17, 9)
 | `ripple_damping` | 1.1 | 波纹衰减（1/s），越小晃得越久 |
 | `shallow_color` / `deep_color` | 见节点 | 浅水/深水颜色 |
 
-放在 `scenes/runtime/world_root.tscn` 的 `WaterGrid` 节点上；房间里没有 `FluidRegion` 时它完全不启动（除非某个 `WaterSource` 用 `implicit_region_cells` 自带区域，见第 3 节）。
+放在 `scenes/runtime/world_root.tscn` 的 `WaterGrid` 节点上。它只有在房间里存在 `FluidRegion` 或 `StaticWater` 时才"就绪"；只有静态水块时它不跑模拟（不建格子、不占 CPU），只负责回答查询。
 
 ## 4. 和玩家/代码交互
 

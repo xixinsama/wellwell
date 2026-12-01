@@ -1,57 +1,70 @@
 [gd_scene format=3 uid="uid://clnd5qb2slkrv"]
 
-[ext_resource type="Script" uid="uid://bo5asnakkt3ao" path="res://addons/platformer_kit/world/entities/spawn_point.gd" id="1_6dke2"]
-[ext_resource type="PackedScene" uid="uid://b2tjn25opl3le" path="res://scenes/world/note_entity.tscn" id="2_jqcix"]
-[ext_resource type="Script" uid="uid://cy2k0cxrpysp5" path="res://game/entities/note_entity.gd" id="3_toudc"]
-[ext_resource type="Script" uid="uid://vwf08dc54is8" path="res://addons/fluid_kit/runtime/water/water_source.gd" id="4_tinjf"]
-[ext_resource type="Script" uid="uid://ccwsg0t3dumgt" path="res://addons/fluid_kit/runtime/water/water_drain.gd" id="5_aspov"]
-[ext_resource type="PackedScene" path="res://scenes/world/foreground_sheet.tscn" id="6_4jwiv"]
-[ext_resource type="Script" uid="uid://duqkp51de2jr1" path="res://game/world/foreground_sheet.gd" id="7_373p2"]
-[ext_resource type="Script" uid="uid://b45ohnokcstqq" path="res://addons/fluid_kit/runtime/water/fluid_region.gd" id="8_l0yt6"]
+[ext_resource type="Script" path="res://addons/platformer_kit/world/entities/spawn_point.gd" id="1_gbfy0"]
+[ext_resource type="PackedScene" path="res://scenes/world/note_entity.tscn" id="2_rrl51"]
+[ext_resource type="Script" path="res://game/entities/note_entity.gd" id="3_6dke2"]
+[ext_resource type="Script" path="res://addons/fluid_kit/runtime/water/static_water.gd" id="4_jqcix"]
+[ext_resource type="PackedScene" path="res://scenes/world/foreground_sheet.tscn" id="5_toudc"]
+[ext_resource type="Script" path="res://game/world/foreground_sheet.gd" id="6_tinjf"]
 
-[node name="RoomRuntimeContent" type="Node2D" unique_id=1066292489]
+[node name="RoomRuntimeContent" type="Node2D" unique_id=979152121]
 
-[node name="Entities" type="Node2D" parent="." unique_id=469729653]
+[node name="Entities" type="Node2D" parent="." unique_id=1940135098]
 
-[node name="StartSpawn" type="Marker2D" parent="Entities" unique_id=1615373534]
+[node name="StartSpawn" type="Marker2D" parent="Entities" unique_id=1124977449]
 position = Vector2(68, 140)
-script = ExtResource("1_6dke2")
+script = ExtResource("1_gbfy0")
 spawn_id = "start"
 
-[node name="NoteEntity" type="Node2D" parent="Entities" unique_id=1127288024 instance=ExtResource("2_jqcix")]
+[node name="NoteEntity" type="Node2D" parent="Entities" unique_id=1127288024 instance=ExtResource("2_rrl51")]
 position = Vector2(108, 140)
-script = ExtResource("3_toudc")
+script = ExtResource("3_6dke2")
 
-[node name="WaterSource" type="Node2D" parent="Entities" unique_id=235111169]
-position = Vector2(148, 96)
-script = ExtResource("4_tinjf")
-radius = 15.0
-volume_per_second = 600.0
+[node name="FloatWater" type="Node2D" parent="Entities" unique_id=1019947586]
+position = Vector2(136, 84)
+script = ExtResource("4_jqcix")
+water_id = "float"
 
-[node name="WaterDrain" type="Node2D" parent="Entities" unique_id=759355565]
-position = Vector2(148, 148)
-script = ExtResource("5_aspov")
-size = Vector2(32, 8)
-volume_per_second = 4000.0
+[node name="PoolWater" type="Node2D" parent="Entities" unique_id=1335796336]
+position = Vector2(200, 136)
+script = ExtResource("4_jqcix")
+size_cells = Vector2i(8, 2)
+water_id = "pool"
 
-[node name="Foreground" type="Node2D" parent="." unique_id=2028746529]
+[node name="Foreground" type="Node2D" parent="." unique_id=1762829948]
 
-[node name="WaterfallFront" type="Node2D" parent="Foreground" unique_id=1529607129 instance=ExtResource("6_4jwiv")]
+[node name="WaterfallFront" type="Node2D" parent="Foreground" unique_id=504215512 instance=ExtResource("5_toudc")]
 position = Vector2(96, 92)
-script = ExtResource("7_373p2")
+script = ExtResource("6_tinjf")
 sheet_size = Vector2i(30, 72)
 
-[node name="SandFront" type="Node2D" parent="Foreground" unique_id=2018677300 instance=ExtResource("6_4jwiv")]
+[node name="SandFront" type="Node2D" parent="Foreground" unique_id=1424464908 instance=ExtResource("5_toudc")]
 position = Vector2(40, 112)
-script = ExtResource("7_373p2")
+script = ExtResource("6_tinjf")
 sheet_mode = 1
 sheet_size = Vector2i(48, 52)
 hole_radius = 8.0
 hole_feather = 4.0
-sheet_tint = Color(0.82, 0.68, 0.42, 1)
-
-[node name="WaterfallRegion" type="Node2D" parent="." unique_id=1537173295]
-position = Vector2(124, 80)
-script = ExtResource("8_l0yt6")
-size_cells = Vector2i(6, 9)
-region_id = "waterfall"
+line_period = 2.0
+dash_on = 2.0
+dash_off = 2.0
+fall_speed = 24.0
+line_stagger = 3.0
+line_speed_spread = 0.2
+veil_alpha = 0.0
+veil_offset = 1.0
+veil_dash_on = 4.0
+veil_dash_off = 4.0
+veil_speed = 18.0
+veil_stagger = 2.0
+veil_spread = 0.2
+grain_alpha = 0.0
+grain_dash_on = 2.0
+grain_dash_off = 2.0
+grain_speed = 14.0
+grain_stagger = 2.0
+grain_spread = 0.2
+wave_amp = 0.0
+wave_rate = 0.0
+drift_amp = 0.0
+drift_wave_speed = 0.0
