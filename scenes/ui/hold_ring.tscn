@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/ui/hold_ring.gd" id="1_hold_ring"]
+
+[node name="HoldRing" type="Control"]
+custom_minimum_size = Vector2(22, 22)
+size = Vector2(22, 22)
+mouse_filter = 2
+script = ExtResource("1_hold_ring")

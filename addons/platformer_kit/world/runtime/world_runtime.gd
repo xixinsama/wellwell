@@ -204,6 +204,21 @@ func get_current_room_id() -> String:
 	return _current_room_id
 
 
+## 世界坐标点落在哪个房间的像素矩形里；不在任何房间内返回空字符串。
+##
+## 房间矩形来自 [method WorldData.get_room_pixel_rect]，和地形、摄像机用的是同一套
+## 连续世界坐标，所以不在房间实体（RoomRuntime）里的常驻节点也能判断自己属于
+## 哪个房间。
+func get_room_id_at(point: Vector2) -> String:
+	if not _is_world_data(world_data):
+		return ""
+	var local_point := to_local(point)
+	for room_id: String in world_data.get_room_ids():
+		if world_data.get_room_pixel_rect(room_id).has_point(local_point):
+			return room_id
+	return ""
+
+
 func get_loaded_room_ids() -> Array[String]:
 	var result: Array[String] = []
 	result.assign(_loaded_rooms.keys())

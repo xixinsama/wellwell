@@ -8,6 +8,10 @@
 - S / Down: down input, fast fall, and ducking on the ground
 - Space / Z: jump
 - X: dash (after collecting the Dash reward)
+- E / C (hold 0.55 s): release the drone and take its controls; hold again to recall
+  it. A short tap switches between the player and a drone that is out in the same
+  room, and still opens doors and switches when one is in reach. See
+  [drone](drone.md).
 
 ## Gamepad
 

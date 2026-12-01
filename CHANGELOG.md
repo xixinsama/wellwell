@@ -6,6 +6,31 @@ All notable Platformer Kit changes are recorded here. The project follows Semant
 
 ### Added
 
+- **Drone** (`scenes/world/drone.tscn`, `game/drone/`): a second controllable body.
+  Hold `interact` for 0.55 s to pop it out four tiles above the player and hand it
+  the camera and the movement input (the player is locked and parked); hold again
+  to recall it, or short-press to switch between the two while it stays parked
+  where it was left. It has no gravity, collides with terrain, is refused by water
+  (`is_water_at` injected as a duck-typed blocker so the kit stays free of
+  `fluid_kit`), and its parked pose is written into the save under the `drone`
+  entity key so it reappears in place when the player walks back into that room.
+  Handling is exported: `max_speed`, `acceleration`, `friction`, `body_radius`,
+  `hover_bob`. `DroneLink` holds the pure state machine; `DroneMotion` the pure
+  physics.
+- **Foreground sheets** (`game/world/foreground_sheet.gd`,
+  `game/shaders/foreground_cutout.gdshader`): pixel curtains that draw in front
+  of the hero — falling water and drifting sand — with a circular hole punched
+  around the player and a 4x4 Bayer dither ring 8 times a second re-rolled, so
+  the hole reads as a shimmering edge instead of a hard circle.
+- **Wide-room backdrop parallax** (`game/world/backdrop_parallax.gd`): a
+  multi-chunk room now gets a tiled base plate plus two haze layers that scroll
+  at 0.6x and 0.35x of the camera delta. One-screen rooms keep exactly one
+  opaque plate and never write an offset.
+- Water authoring: `WaterSource` and `WaterDrain` draw labelled gizmos (radius,
+  rectangle, flow arrows, level rise/drop in px per second, seconds to fill the
+  region), warn through `_get_configuration_warnings()` when the room has no
+  `FluidRegion` or the node sits outside it, and a lone source can carry its own
+  implicit region so "just place a source" now produces water.
 - Celeste-style movement rules: run acceleration with over-speed friction,
   variable jump with apex half gravity, dash freeze/end speed/dash-attack
   window, no-grab wall grab/climb/stamina, wall jump/climb jump conversion,
@@ -148,6 +173,30 @@ All notable Platformer Kit changes are recorded here. The project follows Semant
 
 ### Fixed
 
+- The drone forgot where it was parked, or came back at the wrong spot, for three
+  separate reasons: every room change re-read the save and dragged the drone back
+  to the last written position; activating a save slot commits the snapshot
+  *before* the world starts, and the relay's commit handler overwrote a parked
+  drone with `{deployed: false}`; and a save taken while flying stored the
+  position from the last control switch. The relay now restores exactly once per
+  session (retrying until a snapshot exists), only ever writes a drone that is
+  actually out (recalls write the stowed state explicitly), and captures the live
+  pose on `snapshot_committing`. A parked drone also stops running physics, so
+  `move_and_slide` can no longer push it out of a wall a few pixels per frame.
+- Short-press switching into a drone that was parked in the same room did
+  nothing: the relay asked the drone's own `is_deployed()` flag, which a
+  room-mismatch restore had already cleared. It now derives "is the drone in this
+  room" from the live position through `WorldRuntime.get_room_id_at()`.
+- The hold ring hovered below the actor instead of above it: its screen mapping
+  multiplied the ring's own canvas transform into the chain, so the target
+  depended on the position being computed.
+- `WaterSource` injected its **running total** every physics tick instead of the
+  per-tick volume, so `volume_per_second` produced quadratic growth and the
+  painted rate meant nothing. It now feeds one tick's worth at a time.
+- The drone no longer flies through water: the "already submerged, stop
+  blocking so it cannot get stuck" escape hatch was testing the four body probes
+  instead of the centre, so a probe touching the surface disabled blocking and
+  the drone crossed the whole pool.
 - CRT pass is now pixel-aligned: samples snap to window pixel centres, the
   scanline phase comes from the integer-scaled game grid (`screen_pixels`,
   `grid_origin`, `pixel_scale` pushed by `CrtOverlay`), and the window uses

@@ -12,6 +12,11 @@ extends Node
 const ACTION := &"interact"
 
 @export var detector_path := NodePath("../InteractionDetector")
+## When false this node stops reading `interact` by itself: something else (the
+## drone relay) owns the press, decides short press from long press, and calls
+## [method try_interact] for the short one. Two readers on one action can never
+## race, because there is only ever one reader.
+@export var route_input := true
 
 var _actor: Node2D
 var _detector: Node
@@ -23,6 +28,8 @@ func _ready() -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	if not route_input:
+		return
 	if not is_available():
 		return
 	if not Input.is_action_just_pressed(ACTION):

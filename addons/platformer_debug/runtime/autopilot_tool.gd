@@ -1043,7 +1043,7 @@ func _draw_route(route: AutopilotRoute) -> void:
 
 
 func _draw_pin(cell: Vector2i, color: Color, letter: String) -> void:
-	var anchor := to_local(_grid.cell_to_world(cell))
+	var anchor := to_local(_grid.cell_center_world(cell))
 	var points := PackedVector2Array([
 		anchor + Vector2(0.0, -5.0),
 		anchor + Vector2(2.5, -2.0),

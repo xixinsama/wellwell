@@ -42,6 +42,8 @@ that anything can implement, or you can drive the fields manually.
 | `WaterField` | Owns the pools of one room, the water quad, the simulated falling streams and splash requests. |
 | `WaterGrid` | Owns the 2D cell fluid of one room: the cell texture, the surface quad, the room scan. |
 | `FluidRegion` | Room marker: rectangle that starts filled with water; walls inside it remove volume. |
+| `WaterSource` | Room marker: infinite source, injects `volume_per_second` px²/s; editor radius/rate/seconds readout, optional implicit region. |
+| `WaterDrain` | Room marker: removes `volume_per_second` px²/s; editor rectangle/rate readout. |
 | `Atmosphere` | Owns the gas field of one room, the gas quad, vents, lights and the GPU pipeline. |
 | `WaterBasin` | Room marker: pool rectangle; its top edge is the initial surface. |
 | `WaterGate` | Room marker: holds water back until opened. |
@@ -119,6 +121,30 @@ water_field.request_splash(world_x, impact_speed)   # hero entered the pool
 water_field.get_surface_y_at(world_x)               # for buoyancy
 water_field.is_ready()
 ```
+
+### Sources and drains (`WaterSource` / `WaterDrain`)
+
+A room is fed and emptied by two nodes: a `WaterSource` adds `volume_per_second`
+px²/s around its position every physics tick, a `WaterDrain` removes its own.
+Both draw their footprint in the editor (source radius circle and fall arrow,
+drain rectangle with hatched fill) plus a small readout: `r=5px (0.6格)`,
+`+88/s → 液面 8.0px/s`, `灌满全池还需 ~73s`, `16×4px (2.0×0.5格)`,
+`-4000/s → 液面 -250.0px/s`.
+
+The units: volume is an area (px²) spread over one-pixel columns, so a source
+covering `2 * radius + 1` columns raises the local surface by
+`volume_per_second / (2 * radius + 1)` px/s (88 px²/s at radius 5 is 8.0 px/s,
+one tile per second). The same formulas are public API:
+`WaterSource.get_level_rise_per_second()`, `WaterSource.get_seconds_to_fill()`,
+`WaterDrain.get_level_drop_per_second()`.
+
+A `WaterGrid` room is inert without a `FluidRegion`, and both nodes warn about it
+in the inspector. A source can carry its own region instead: set
+`implicit_region_cells` (default `(0, 24)`: as wide as the fall, 24 cells down,
+starting filled like a `FluidRegion`) and a single source stands the room up.
+Authored `FluidRegion` markers always win, so the two are never counted twice.
+`docs/systems/water-authoring.md` has the unit table, the three-step waterfall
+recipe and the gotchas.
 
 | WaterField parameter | Default | Meaning |
 | :--- | :--- | :--- |

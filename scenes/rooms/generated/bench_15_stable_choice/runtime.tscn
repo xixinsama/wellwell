@@ -1,15 +1,15 @@
-[gd_scene format=3 uid="uid://ctklu43rshlxh"]
+[gd_scene format=3]
 
-[ext_resource type="Script" uid="uid://bo5asnakkt3ao" path="res://addons/platformer_kit/world/entities/spawn_point.gd" id="1_v4ev7"]
+[ext_resource type="Script" path="res://addons/platformer_kit/world/entities/spawn_point.gd" id="1_v4ev7"]
 
-[node name="bench_15_stable_choice" type="Node2D" unique_id=1151021548]
+[node name="bench_15_stable_choice" type="Node2D" unique_id=587433885]
 
-[node name="start" type="Marker2D" parent="." unique_id=128237501]
+[node name="start" type="Marker2D" parent="." unique_id=355614755]
 position = Vector2(32, 152)
 script = ExtResource("1_v4ev7")
 spawn_id = "start"
 
-[node name="goal" type="Marker2D" parent="." unique_id=1233921498]
+[node name="goal" type="Marker2D" parent="." unique_id=500533392]
 position = Vector2(264, 152)
 script = ExtResource("1_v4ev7")
 spawn_id = "goal"

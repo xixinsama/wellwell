@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/platformer_kit/character/drone/drone_actor.gd" id="1_drone"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
+size = Vector2(6, 4)
+
+[node name="Drone" type="CharacterBody2D"]
+z_index = 5
+collision_layer = 32
+collision_mask = 25
+script = ExtResource("1_drone")
+water_blocker_path = NodePath("../WaterGrid")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_body")

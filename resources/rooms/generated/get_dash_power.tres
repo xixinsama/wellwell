@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="RoomData" format=3 uid="uid://bmy1b5poqvqop"]
 
-[ext_resource type="Script" uid="uid://iffewvgc6ofw" path="res://addons/platformer_kit/world/data/room_data.gd" id="1_spk5c"]
+[ext_resource type="Script" path="res://addons/platformer_kit/world/data/room_data.gd" id="1_spk5c"]
 
 [resource]
 script = ExtResource("1_spk5c")
@@ -8,7 +8,7 @@ room_id = "get_dash_power"
 display_name = "获得冲刺能力"
 scene_path = "res://scenes/rooms/generated/get_dash_power/runtime.tscn"
 source_scene_path = "res://scenes/levels/dash_world_layer1/get_dash_power.tscn"
-source_fingerprint = "fc28070da6d9a3c810b2c15b8cb15921d87fdcf99f91dd0ece1a226a52a580d2"
+source_fingerprint = "01fe7f3c22cecbae270f8468435ecfdacfc403c706e927de98bf2a2992afb01b"
 terrain_scene_path = "res://scenes/rooms/generated/get_dash_power/terrain.tscn"
 entrance_ids = PackedStringArray()
 spawn_ids = PackedStringArray("start")

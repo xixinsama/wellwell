@@ -38,7 +38,8 @@ dependency rules. Then pick the folder for the work in front of you.
 | [systems/terrain-highlight.md](systems/terrain-highlight.md) | Solid-tile highlight pass. |
 | [systems/player-effects.md](systems/player-effects.md) | Jump/land/respawn particle effects. |
 | [systems/water-and-mist.md](systems/water-and-mist.md) | Water basins, gas atmosphere, the demo rooms. |
-| [systems/water-authoring.md](systems/water-authoring.md) | Painting a water room from scratch. |
+| [systems/water-authoring.md](systems/water-authoring.md) | Painting a water room from scratch: source/drain gizmos, units, warnings. |
+| [systems/drone.md](systems/drone.md) | The session-level drone: gravity-free flight, water blocking, cross-room state. |
 | [systems/loop-world.md](systems/loop-world.md) | The Loop Cistern showcase world. |
 
 ## Rendering
@@ -49,6 +50,8 @@ dependency rules. Then pick the folder for the work in front of you.
 | [rendering/render-pipeline.md](rendering/render-pipeline.md) | How one room is drawn, how masks stack, how to capture layers. |
 | [rendering/lighting.md](rendering/lighting.md) | `LightField`, the light map contract, consumers. |
 | [rendering/backdrop-and-dust.md](rendering/backdrop-and-dust.md) | Backdrop shadow and foreground dust layers. |
+| [rendering/backdrop-parallax.md](rendering/backdrop-parallax.md) | Wide-room backdrop: tiled plate plus haze layers scrolling at different rates. |
+| [rendering/foreground.md](rendering/foreground.md) | Foreground sheets (falling water, drifting sand) and the circular cutout around the player. |
 | [rendering/layers/crt.md](rendering/layers/crt.md) | CRT screen finish. |
 | [rendering/layers/gas-layer.md](rendering/layers/gas-layer.md) | Gas render layer. |
 | [rendering/layers/generated-assets.md](rendering/layers/generated-assets.md) | Normals, blue noise, light map — which assets are computed. |
@@ -74,7 +77,9 @@ dependency rules. Then pick the folder for the work in front of you.
 | Room/world authoring and bake | `addons/world_editor/` | `tests/authoring/`, `tests/world_editor/` | [world painting](authoring/world-painting.md) |
 | Fog, map, progression | `addons/metroidvania_kit/` | `tests/metroidvania_kit/`, `tests/world/test_fog_*` | [map](systems/map.md), [fog](systems/fog-zones-and-crumble.md) |
 | Water and gas | `addons/fluid_kit/`, `game/player/player_water_motion.gd` | `tests/world/test_water_*`, `tests/world/test_gas_*` | [water](systems/water-and-mist.md) |
-| Lighting, backdrop, dust, CRT | `game/world/`, `game/shaders/` | `tests/world/test_light_field.gd`, `test_backdrop_*`, `test_dust_field.gd` | [rendering](rendering/art-layers.md) |
+| Lighting, backdrop, dust, CRT | `game/world/`, `game/shaders/` | `tests/world/test_light_field.gd`, `test_backdrop_*`, `test_dust_field.gd` | [rendering](rendering/art-layers.md), [parallax](rendering/backdrop-parallax.md) |
+| Foreground sheets and the player cutout | `game/world/foreground_sheet.gd`, `game/shaders/foreground_cutout.gdshader` | `tests/game/test_foreground_sheet.gd` | [foreground](rendering/foreground.md) |
+| Drone (second controlled body) | `addons/platformer_kit/character/drone/` | `tests/platformer_kit/character/test_drone.gd` | [drone](systems/drone.md) |
 | Pixel effects | `addons/pixelfx/`, `game/player/effects/` | `tests/player/test_player_motion_effects.gd` | [player effects](systems/player-effects.md) |
 | Sliding puzzle | `game/puzzle/`, `scenes/puzzle/` | `tests/puzzle/` | [puzzle mechanics](design/puzzle-mechanics.md) |
 | Menus, settings, HUD | `scenes/ui/`, `game/ui/` | `tests/ui/` | [controls](systems/controls.md) |

@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://hbo4lyjj1f0x"]
 
 [ext_resource type="Script" uid="uid://c6fmh8qedc74g" path="res://addons/platformer_kit/world/runtime/world_session.gd" id="1_session"]
-[ext_resource type="Resource" uid="uid://bbbxfj8qg8mgc" path="res://resources/worlds/the_world.tres" id="2_o5np0"]
+[ext_resource type="Resource" uid="uid://bujksrn7uko5g" path="res://resources/worlds/the_world.tres" id="2_o5np0"]
 [ext_resource type="PackedScene" uid="uid://cejq022r3hjrd" path="res://scenes/player/player.tscn" id="2_player"]
 [ext_resource type="Script" uid="uid://mx2n1010061e" path="res://addons/platformer_kit/camera/pixel_camera_2d.gd" id="3_camera"]
 [ext_resource type="Script" uid="uid://jvu53oscg1ib" path="res://addons/metroidvania_kit/map/discovery/fog_of_war.gd" id="4_fog"]
@@ -25,6 +25,8 @@
 [ext_resource type="Script" uid="uid://cu24egf7ju46g" path="res://game/save/realtime_save_service.gd" id="21_realtime"]
 [ext_resource type="Script" uid="uid://doq0osd566auy" path="res://addons/platformer_debug/runtime/autopilot_tool.gd" id="22_autoroute"]
 [ext_resource type="Script" uid="uid://b2h7cpsc8kr2h" path="res://addons/platformer_debug/runtime/benchmark_world_runner.gd" id="24_bench_runner"]
+[ext_resource type="PackedScene" path="res://scenes/world/drone.tscn" id="25_drone"]
+[ext_resource type="Script" path="res://game/drone/drone_relay.gd" id="26_drone_relay"]
 
 [node name="WorldRoot" type="Node2D" unique_id=1531965248]
 script = ExtResource("1_session")
@@ -47,6 +49,11 @@ script = ExtResource("15_highlight")
 script = ExtResource("6_runtime")
 
 [node name="Player" parent="." unique_id=197245375 instance=ExtResource("2_player")]
+
+[node name="Drone" parent="." instance=ExtResource("25_drone")]
+
+[node name="DroneRelay" type="Node" parent="."]
+script = ExtResource("26_drone_relay")
 
 [node name="PixelCamera2D" type="Camera2D" parent="." unique_id=636785157]
 position_smoothing_enabled = true

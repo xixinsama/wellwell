@@ -1,11 +1,11 @@
 [gd_scene format=3 uid="uid://bnkdtnl7dyja2"]
 
-[ext_resource type="Script" uid="uid://bo5asnakkt3ao" path="res://addons/platformer_kit/world/entities/spawn_point.gd" id="1_2cnbu"]
-[ext_resource type="Script" uid="uid://bx2a86y4dsj1g" path="res://addons/fluid_kit/runtime/water/water_basin.gd" id="2_3key5"]
-[ext_resource type="Script" uid="uid://cu6ud84ix44e" path="res://addons/platformer_kit/platforms/platform_body_2d.gd" id="3_olt15"]
-[ext_resource type="Script" uid="uid://cch0ondacugn3" path="res://addons/platformer_kit/platforms/components/fall_motion_component_2d.gd" id="4_i2eaq"]
-[ext_resource type="Script" uid="uid://chw3gl0jdqyuh" path="res://addons/platformer_kit/platforms/components/rider_trigger_component_2d.gd" id="5_2m2j4"]
-[ext_resource type="Script" uid="uid://cv4p3rarcw64e" path="res://addons/platformer_kit/world/entities/room_entrance.gd" id="6_qilrl"]
+[ext_resource type="Script" path="res://addons/platformer_kit/world/entities/spawn_point.gd" id="1_2cnbu"]
+[ext_resource type="Script" path="res://addons/fluid_kit/runtime/water/water_basin.gd" id="2_3key5"]
+[ext_resource type="Script" path="res://addons/platformer_kit/platforms/platform_body_2d.gd" id="3_olt15"]
+[ext_resource type="Script" path="res://addons/platformer_kit/platforms/components/fall_motion_component_2d.gd" id="4_i2eaq"]
+[ext_resource type="Script" path="res://addons/platformer_kit/platforms/components/rider_trigger_component_2d.gd" id="5_2m2j4"]
+[ext_resource type="Script" path="res://addons/platformer_kit/world/entities/room_entrance.gd" id="6_qilrl"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_tmkmq"]
 size = Vector2(32, 14)
@@ -31,165 +31,165 @@ size = Vector2(32, 14)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_p6qxv"]
 size = Vector2(32, 8)
 
-[node name="RoomRuntimeContent" type="Node2D" unique_id=1512025440]
+[node name="RoomRuntimeContent" type="Node2D" unique_id=1042473801]
 
-[node name="Entities" type="Node2D" parent="." unique_id=2072142108]
+[node name="Entities" type="Node2D" parent="." unique_id=1574491984]
 
-[node name="StartSpawn" type="Marker2D" parent="Entities" unique_id=530597922]
+[node name="StartSpawn" type="Marker2D" parent="Entities" unique_id=1802167767]
 script = ExtResource("1_2cnbu")
 spawn_id = "start"
 
-[node name="Basin_split_pool" type="Node2D" parent="Entities" unique_id=48451246]
+[node name="Basin_split_pool" type="Node2D" parent="Entities" unique_id=1086162985]
 position = Vector2(48, 128)
 script = ExtResource("2_3key5")
 size_cells = Vector2i(28, 5)
 basin_id = "split_pool"
 
-[node name="Falling0" type="AnimatableBody2D" parent="Entities" unique_id=762935055]
+[node name="Falling0" type="AnimatableBody2D" parent="Entities" unique_id=1446640164]
 position = Vector2(64, 96)
 script = ExtResource("3_olt15")
 
-[node name="FallMotion" type="Node" parent="Entities/Falling0" unique_id=204985535]
+[node name="FallMotion" type="Node" parent="Entities/Falling0" unique_id=1687679751]
 script = ExtResource("4_i2eaq")
 gravity = 760.0
 terminal_velocity = 520.0
 activation_delay = 0.18
 
-[node name="RiderTrigger" type="Area2D" parent="Entities/Falling0" unique_id=1864137507]
+[node name="RiderTrigger" type="Area2D" parent="Entities/Falling0" unique_id=312408477]
 collision_layer = 0
 collision_mask = 2
 monitorable = false
 script = ExtResource("5_2m2j4")
 target_paths = Array[NodePath]([NodePath("../FallMotion")])
 
-[node name="_CollisionShape2D_2" type="CollisionShape2D" parent="Entities/Falling0/RiderTrigger" unique_id=70477709]
+[node name="_CollisionShape2D_2" type="CollisionShape2D" parent="Entities/Falling0/RiderTrigger" unique_id=339850978]
 position = Vector2(16, 1)
 shape = SubResource("RectangleShape2D_tmkmq")
 
-[node name="_CollisionShape2D_3" type="CollisionShape2D" parent="Entities/Falling0" unique_id=772903239]
+[node name="_CollisionShape2D_3" type="CollisionShape2D" parent="Entities/Falling0" unique_id=659726318]
 position = Vector2(16, 4)
 shape = SubResource("RectangleShape2D_g7il2")
 
-[node name="Visual" type="Polygon2D" parent="Entities/Falling0" unique_id=1177741638]
+[node name="Visual" type="Polygon2D" parent="Entities/Falling0" unique_id=753399323]
 color = Color(0.4, 0.3, 0.24, 1)
 polygon = PackedVector2Array(0, 0, 32, 0, 32, 8, 0, 8)
 
-[node name="Cap" type="Polygon2D" parent="Entities/Falling0" unique_id=1387087593]
+[node name="Cap" type="Polygon2D" parent="Entities/Falling0" unique_id=1817389841]
 color = Color(0.78, 0.46, 0.32, 1)
 polygon = PackedVector2Array(0, 0, 32, 0, 32, 2, 0, 2)
 
-[node name="Falling1" type="AnimatableBody2D" parent="Entities" unique_id=1785953626]
+[node name="Falling1" type="AnimatableBody2D" parent="Entities" unique_id=1106108629]
 position = Vector2(112, 96)
 script = ExtResource("3_olt15")
 
-[node name="FallMotion" type="Node" parent="Entities/Falling1" unique_id=767278749]
+[node name="FallMotion" type="Node" parent="Entities/Falling1" unique_id=750491796]
 script = ExtResource("4_i2eaq")
 gravity = 760.0
 terminal_velocity = 520.0
 activation_delay = 0.18
 
-[node name="RiderTrigger" type="Area2D" parent="Entities/Falling1" unique_id=116372024]
+[node name="RiderTrigger" type="Area2D" parent="Entities/Falling1" unique_id=1317856281]
 collision_layer = 0
 collision_mask = 2
 monitorable = false
 script = ExtResource("5_2m2j4")
 target_paths = Array[NodePath]([NodePath("../FallMotion")])
 
-[node name="_CollisionShape2D_4" type="CollisionShape2D" parent="Entities/Falling1/RiderTrigger" unique_id=109208408]
+[node name="_CollisionShape2D_4" type="CollisionShape2D" parent="Entities/Falling1/RiderTrigger" unique_id=1104229382]
 position = Vector2(16, 1)
 shape = SubResource("RectangleShape2D_n3yeo")
 
-[node name="_CollisionShape2D_5" type="CollisionShape2D" parent="Entities/Falling1" unique_id=973818544]
+[node name="_CollisionShape2D_5" type="CollisionShape2D" parent="Entities/Falling1" unique_id=2131351760]
 position = Vector2(16, 4)
 shape = SubResource("RectangleShape2D_u3i8v")
 
-[node name="Visual" type="Polygon2D" parent="Entities/Falling1" unique_id=134541888]
+[node name="Visual" type="Polygon2D" parent="Entities/Falling1" unique_id=708069900]
 color = Color(0.4, 0.3, 0.24, 1)
 polygon = PackedVector2Array(0, 0, 32, 0, 32, 8, 0, 8)
 
-[node name="Cap" type="Polygon2D" parent="Entities/Falling1" unique_id=286571746]
+[node name="Cap" type="Polygon2D" parent="Entities/Falling1" unique_id=575024495]
 color = Color(0.78, 0.46, 0.32, 1)
 polygon = PackedVector2Array(0, 0, 32, 0, 32, 2, 0, 2)
 
-[node name="Falling2" type="AnimatableBody2D" parent="Entities" unique_id=1725854925]
+[node name="Falling2" type="AnimatableBody2D" parent="Entities" unique_id=1267454725]
 position = Vector2(160, 96)
 script = ExtResource("3_olt15")
 
-[node name="FallMotion" type="Node" parent="Entities/Falling2" unique_id=1489527165]
+[node name="FallMotion" type="Node" parent="Entities/Falling2" unique_id=1205373041]
 script = ExtResource("4_i2eaq")
 gravity = 760.0
 terminal_velocity = 520.0
 activation_delay = 0.18
 
-[node name="RiderTrigger" type="Area2D" parent="Entities/Falling2" unique_id=1783434613]
+[node name="RiderTrigger" type="Area2D" parent="Entities/Falling2" unique_id=1794426123]
 collision_layer = 0
 collision_mask = 2
 monitorable = false
 script = ExtResource("5_2m2j4")
 target_paths = Array[NodePath]([NodePath("../FallMotion")])
 
-[node name="_CollisionShape2D_6" type="CollisionShape2D" parent="Entities/Falling2/RiderTrigger" unique_id=1929872489]
+[node name="_CollisionShape2D_6" type="CollisionShape2D" parent="Entities/Falling2/RiderTrigger" unique_id=417716775]
 position = Vector2(16, 1)
 shape = SubResource("RectangleShape2D_21fbs")
 
-[node name="_CollisionShape2D_7" type="CollisionShape2D" parent="Entities/Falling2" unique_id=1670035639]
+[node name="_CollisionShape2D_7" type="CollisionShape2D" parent="Entities/Falling2" unique_id=1333460172]
 position = Vector2(16, 4)
 shape = SubResource("RectangleShape2D_3rqqn")
 
-[node name="Visual" type="Polygon2D" parent="Entities/Falling2" unique_id=1025016510]
+[node name="Visual" type="Polygon2D" parent="Entities/Falling2" unique_id=1773607749]
 color = Color(0.4, 0.3, 0.24, 1)
 polygon = PackedVector2Array(0, 0, 32, 0, 32, 8, 0, 8)
 
-[node name="Cap" type="Polygon2D" parent="Entities/Falling2" unique_id=1841031647]
+[node name="Cap" type="Polygon2D" parent="Entities/Falling2" unique_id=313875350]
 color = Color(0.78, 0.46, 0.32, 1)
 polygon = PackedVector2Array(0, 0, 32, 0, 32, 2, 0, 2)
 
-[node name="Falling3" type="AnimatableBody2D" parent="Entities" unique_id=613965074]
+[node name="Falling3" type="AnimatableBody2D" parent="Entities" unique_id=554617788]
 position = Vector2(208, 96)
 script = ExtResource("3_olt15")
 
-[node name="FallMotion" type="Node" parent="Entities/Falling3" unique_id=1060861731]
+[node name="FallMotion" type="Node" parent="Entities/Falling3" unique_id=991854110]
 script = ExtResource("4_i2eaq")
 gravity = 760.0
 terminal_velocity = 520.0
 activation_delay = 0.18
 
-[node name="RiderTrigger" type="Area2D" parent="Entities/Falling3" unique_id=1144860995]
+[node name="RiderTrigger" type="Area2D" parent="Entities/Falling3" unique_id=1939565810]
 collision_layer = 0
 collision_mask = 2
 monitorable = false
 script = ExtResource("5_2m2j4")
 target_paths = Array[NodePath]([NodePath("../FallMotion")])
 
-[node name="_CollisionShape2D_8" type="CollisionShape2D" parent="Entities/Falling3/RiderTrigger" unique_id=8291445]
+[node name="_CollisionShape2D_8" type="CollisionShape2D" parent="Entities/Falling3/RiderTrigger" unique_id=125385555]
 position = Vector2(16, 1)
 shape = SubResource("RectangleShape2D_whiuc")
 
-[node name="_CollisionShape2D_9" type="CollisionShape2D" parent="Entities/Falling3" unique_id=1129180171]
+[node name="_CollisionShape2D_9" type="CollisionShape2D" parent="Entities/Falling3" unique_id=1969461813]
 position = Vector2(16, 4)
 shape = SubResource("RectangleShape2D_p6qxv")
 
-[node name="Visual" type="Polygon2D" parent="Entities/Falling3" unique_id=1289986032]
+[node name="Visual" type="Polygon2D" parent="Entities/Falling3" unique_id=853407864]
 color = Color(0.4, 0.3, 0.24, 1)
 polygon = PackedVector2Array(0, 0, 32, 0, 32, 8, 0, 8)
 
-[node name="Cap" type="Polygon2D" parent="Entities/Falling3" unique_id=1865011572]
+[node name="Cap" type="Polygon2D" parent="Entities/Falling3" unique_id=685530632]
 color = Color(0.78, 0.46, 0.32, 1)
 polygon = PackedVector2Array(0, 0, 32, 0, 32, 2, 0, 2)
 
-[node name="FromEntry" type="Marker2D" parent="Entities" unique_id=1620679461]
+[node name="FromEntry" type="Marker2D" parent="Entities" unique_id=1348106454]
 position = Vector2(24, 120)
 script = ExtResource("1_2cnbu")
 spawn_id = "from_entry"
 
-[node name="WestExit" type="Node2D" parent="Entities" unique_id=1299294246]
+[node name="WestExit" type="Node2D" parent="Entities" unique_id=1866631608]
 position = Vector2(8, 104)
 script = ExtResource("6_qilrl")
 entity_id = "west"
 
-[node name="NorthExit" type="Node2D" parent="Entities" unique_id=794045145]
+[node name="NorthExit" type="Node2D" parent="Entities" unique_id=2071626007]
 position = Vector2(288, 8)
 script = ExtResource("6_qilrl")
 entity_id = "north"
 
-[node name="Foreground" type="Node2D" parent="." unique_id=1057702686]
+[node name="Foreground" type="Node2D" parent="." unique_id=1488964151]

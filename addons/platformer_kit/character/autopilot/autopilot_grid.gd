@@ -460,6 +460,29 @@ func move_box(origin: Vector2, motion: Vector2) -> void:
 ## Nearest foothold to [param world_position], searching outwards by true
 ## distance so a diagonal cell never wins over the floor under the feet. A cell
 ## above the point pays a bias: the floor below the cursor is the better answer.
+## True when the tile under the feet is solid across its whole width (or a
+## one-way platform across its whole top half). Stair slopes, 2 px lips and
+## half-covered cells fail this, which keeps picks out of stair interiors.
+func cell_has_full_floor(cell: Vector2i) -> bool:
+	if not has_cell(cell):
+		return false
+	var fy := cell.y * 2
+	return _fine_blocked(cell.x * 2, fy) and _fine_blocked(cell.x * 2 + 1, fy)
+
+
+func _fine_blocked(fx: int, fy: int) -> bool:
+	if not fine_rect.has_point(Vector2i(fx, fy)):
+		return false
+	return _solid[_fine_index(fx, fy)] != 0 or _one_way[_fine_index(fx, fy)] != 0
+
+
+## World position a character stands on for [param cell]: the horizontal centre of
+## the tile, on its top edge. Picks use this instead of the cell corner, which sits
+## exactly between four tiles.
+func cell_center_world(cell: Vector2i) -> Vector2:
+	return cell_to_world(cell) + Vector2(float(NAV_CELL_SIZE) * 0.5, 0.0)
+
+
 func find_standable_cell(world_position: Vector2, max_radius: int = 6) -> Vector2i:
 	var origin := world_to_cell(world_position)
 	for radius: int in range(0, max_radius + 1):
@@ -470,7 +493,7 @@ func find_standable_cell(world_position: Vector2, max_radius: int = 6) -> Vector
 				if maxi(absi(dx), absi(dy)) != radius:
 					continue
 				var candidate := origin + Vector2i(dx, dy)
-				if not cell_is_standable(candidate):
+				if not cell_is_standable(candidate) or not cell_has_full_floor(candidate):
 					continue
 				var target := cell_to_world(candidate)
 				var distance := target.distance_to(world_position)

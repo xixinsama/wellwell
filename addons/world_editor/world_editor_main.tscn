@@ -52,7 +52,7 @@ text = "新建房间"
 [node name="AddExisting" type="Button" parent="CommandBar" unique_id=1190212719]
 unique_name_in_owner = true
 layout_mode = 2
-tooltip_text = "请先选择或创建 WorldData 资源"
+tooltip_text = "Select or create a WorldData resource first"
 disabled = true
 text = "添加现有"
 
@@ -361,11 +361,15 @@ text = "重置视图"
 [node name="AddExistingDialog" type="FileDialog" parent="." unique_id=1016933568]
 unique_name_in_owner = true
 title = "添加现有房间"
+access = 0
 file_mode = 0
 filters = PackedStringArray("*.tscn ; Godot Scene")
 
 [node name="NewWorldDialog" type="FileDialog" parent="." unique_id=1591498535]
 unique_name_in_owner = true
 title = "创建世界"
+access = 0
+file_mode = 4
+current_dir = "res://resources/worlds"
 root_subfolder = "res://resources/worlds"
 filters = PackedStringArray("*.tres ; WorldData Resource")

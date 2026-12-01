@@ -1,7 +1,11 @@
 [gd_scene format=4 uid="uid://jmk8qctv4sm7"]
 
 [ext_resource type="PackedScene" uid="uid://oa5ui3h6fkhd" path="res://scenes/rooms/template/level_template.tscn" id="1_n2yqr"]
-[ext_resource type="PackedScene" path="res://scenes/world/note_entity.tscn" id="2_gbrbv"]
+[ext_resource type="PackedScene" uid="uid://b2tjn25opl3le" path="res://scenes/world/note_entity.tscn" id="2_gbrbv"]
+[ext_resource type="Script" uid="uid://vwf08dc54is8" path="res://addons/fluid_kit/runtime/water/water_source.gd" id="3_water_source"]
+[ext_resource type="Script" uid="uid://ccwsg0t3dumgt" path="res://addons/fluid_kit/runtime/water/water_drain.gd" id="4_water_drain"]
+[ext_resource type="Script" uid="uid://b45ohnokcstqq" path="res://addons/fluid_kit/runtime/water/fluid_region.gd" id="5_fluid_region"]
+[ext_resource type="PackedScene" path="res://scenes/world/foreground_sheet.tscn" id="6_foreground_sheet"]
 
 [node name="Room_00_00" unique_id=1018949667 instance=ExtResource("1_n2yqr")]
 room_id = "room_00_00"
@@ -19,3 +23,33 @@ position = Vector2(68, 140)
 
 [node name="NoteEntity" parent="RoomContent/Entities" parent_id_path=PackedInt32Array(190854283) index="1" unique_id=1055221924 instance=ExtResource("2_gbrbv")]
 position = Vector2(108, 140)
+
+[node name="WaterSource" type="Node2D" parent="RoomContent/Entities" parent_id_path=PackedInt32Array(190854283) index="2" unique_id=846699567]
+position = Vector2(148, 96)
+script = ExtResource("3_water_source")
+radius = 15.0
+volume_per_second = 600.0
+
+[node name="WaterDrain" type="Node2D" parent="RoomContent/Entities" parent_id_path=PackedInt32Array(190854283) index="3" unique_id=1144476561]
+position = Vector2(148, 148)
+script = ExtResource("4_water_drain")
+size = Vector2(32, 8)
+volume_per_second = 4000.0
+
+[node name="WaterfallFront" parent="RoomContent/Foreground" parent_id_path=PackedInt32Array(577070235) index="0" unique_id=577070236 instance=ExtResource("6_foreground_sheet")]
+position = Vector2(96, 92)
+sheet_size = Vector2i(30, 72)
+
+[node name="SandFront" parent="RoomContent/Foreground" parent_id_path=PackedInt32Array(577070235) index="1" unique_id=577070237 instance=ExtResource("6_foreground_sheet")]
+position = Vector2(40, 112)
+sheet_mode = 1
+sheet_size = Vector2i(48, 52)
+hole_radius = 8.0
+hole_feather = 4.0
+sheet_tint = Color(0.82, 0.68, 0.42, 1)
+
+[node name="WaterfallRegion" type="Node2D" parent="RoomContent" parent_id_path=PackedInt32Array(837203790) index="5" unique_id=1469484412]
+position = Vector2(124, 80)
+script = ExtResource("5_fluid_region")
+size_cells = Vector2i(6, 9)
+region_id = "waterfall"

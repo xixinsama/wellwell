@@ -10,7 +10,8 @@ extends Node2D
 ## SolidTiles, so a wall placed inside a region simply takes its volume away.
 ##
 ## Bound through WorldSession.register_room_extension, like WaterField, and inert
-## in a room without FluidRegion markers. The grid runs at a fixed rate, sleeps
+## in a room without FluidRegion markers unless a WaterSource carries its own
+## implicit region (`implicit_region_cells`). The grid runs at a fixed rate, sleeps
 ## when it comes to rest, uploads its texture at 30 Hz and joins the
 ## "water_field" group, so PlayerWaterMotion can swim in it without changes.
 
@@ -21,6 +22,7 @@ const CHUNK_PIXELS := Vector2(320.0, 180.0)
 const TILE_PIXELS := 8.0
 const REGION_GROUP := &"fluid_region"
 const WATER_GROUP := &"water_field"
+const SOURCE_GROUP := &"water_source"
 ## Water surface texture upload rate. The simulation still runs at sim_hz.
 const UPLOAD_INTERVAL := 1.0 / 30.0
 ## Depth the render maps to the deepest colour.
@@ -130,7 +132,7 @@ func bind_room_with_origin(room_data: Variant, terrain_root: Node, origin_chunk:
 		Vector2(room_cell_rect.position) * Vector2(RoomGrid.DEFAULT_CELL_SIZE),
 		Vector2(room_cell_rect.size) * Vector2(RoomGrid.DEFAULT_CELL_SIZE)
 	)
-	var regions := _collect_nodes(REGION_GROUP, _room_rect)
+	var regions := _collect_region_nodes()
 	if regions.is_empty():
 		# Nothing to simulate: a room without a FluidRegion is a valid, inert room
 		# for this extension, exactly like a room without basins for WaterField.
@@ -477,6 +479,32 @@ func _resolve_terrain(terrain_root: Node) -> Node:
 	if terrain_root.name == "Terrain":
 		return terrain_root
 	return null
+
+
+## The rectangles that seed the grid, in authored priority order.
+##
+## Authored FluidRegion markers always win. A WaterSource is never counted as one:
+## the source also joins the region group (it implements get_world_rect), and a
+## room that already has a FluidRegion must keep exactly its authored volume.
+## Only when the room has no marker does a source with a non-zero
+## `implicit_region_cells` stand in for one, so a room can be built from a single
+## source without touching a second marker.
+func _collect_region_nodes() -> Array[Node]:
+	var result: Array[Node] = []
+	for node: Node in _collect_nodes(REGION_GROUP, _room_rect):
+		if node.is_in_group(SOURCE_GROUP):
+			continue
+		result.append(node)
+	if not result.is_empty():
+		return result
+	for node: Node in _collect_nodes(SOURCE_GROUP, _room_rect):
+		if not node.has_method(&"get_world_rect") or not ("implicit_region_cells" in node):
+			continue
+		var implicit_cells: Variant = node.get("implicit_region_cells")
+		if implicit_cells == null or Vector2i(implicit_cells) == Vector2i.ZERO:
+			continue
+		result.append(node)
+	return result
 
 
 func _collect_nodes(group: StringName, room_rect: Rect2) -> Array[Node]:

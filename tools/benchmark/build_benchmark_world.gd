@@ -199,6 +199,10 @@ func _room_data(room_id: String, scene_path: String, terrain_path: String) -> Re
 	data.set("scene_path", scene_path)
 	data.set("source_scene_path", scene_path)
 	data.set("terrain_scene_path", terrain_path)
+	# These rooms are generated, so there is no authored source to hash. The
+	# generated scene is the source: stamp its hash so `tools/validate_project.gd`
+	# can still tell a fresh build from a stale one.
+	data.set("source_fingerprint", FileAccess.get_sha256(scene_path))
 	data.set("room_size_chunks", Vector2i(1, 1))
 	data.set("spawn_ids", PackedStringArray(["start", "goal"]))
 	return data

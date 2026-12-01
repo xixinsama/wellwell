@@ -12,6 +12,8 @@
 [ext_resource type="Shader" uid="uid://dkqmjuk1fw7lv" path="res://game/shaders/crt_screen.gdshader" id="12_crt"]
 [ext_resource type="Script" uid="uid://bctj16k0y42aj" path="res://game/ui/crt_overlay.gd" id="13_crt_overlay"]
 [ext_resource type="PackedScene" path="res://scenes/ui/interaction_prompt.tscn" id="14_interaction_prompt"]
+[ext_resource type="PackedScene" path="res://scenes/ui/note_popup.tscn" id="16_note_popup"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hold_ring.tscn" id="17_hold_ring"]
 [ext_resource type="PackedScene" path="res://scenes/ui/collection_screen.tscn" id="15_collection"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_sugp2"]
@@ -91,6 +93,10 @@ world_data = ExtResource("4_laar2")
 
 [node name="MapHost" type="Node" parent="HUD" unique_id=1418352877]
 script = ExtResource("11_map_host")
+
+[node name="NotePopup" parent="HUD" instance=ExtResource("16_note_popup")]
+
+[node name="HoldRing" parent="HUD" instance=ExtResource("17_hold_ring")]
 
 [node name="CollectionScreen" parent="HUD" unique_id=565450974 instance=ExtResource("15_collection")]
 

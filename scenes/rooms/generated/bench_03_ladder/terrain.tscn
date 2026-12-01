@@ -1,45 +1,50 @@
-[gd_scene format=4 uid="uid://c2kem884b4mhy"]
+[gd_scene format=4]
 
-[ext_resource type="TileSet" uid="uid://ct7c6ejoixgkq" path="res://resources/tilesets/primordial_tileset.tres" id="1_hal8a"]
-[ext_resource type="PackedScene" uid="uid://xlaocpt1flmm" path="res://addons/platformer_kit/world/entities/ladder_zone.tscn" id="2_s48io"]
+[ext_resource type="TileSet" path="res://resources/tilesets/primordial_tileset.tres" id="1_hal8a"]
+[ext_resource type="PackedScene" path="res://addons/platformer_kit/world/entities/ladder_zone.tscn" id="2_s48io"]
+[ext_resource type="Script" path="res://addons/platformer_kit/world/entities/ladder_zone.gd" id="3_lm7l1"]
 
-[node name="WorldTerrain" type="Node2D" unique_id=1986448568]
+[node name="WorldTerrain" type="Node2D" unique_id=1000153139]
 
-[node name="Background" type="Node2D" parent="." unique_id=195073801]
+[node name="Background" type="Node2D" parent="." unique_id=1797099670]
 
-[node name="Terrain" type="Node2D" parent="." unique_id=1940545212]
+[node name="Terrain" type="Node2D" parent="." unique_id=1907212117]
 
-[node name="BackTiles" type="TileMapLayer" parent="Terrain" unique_id=1616352912]
+[node name="BackTiles" type="TileMapLayer" parent="Terrain" unique_id=157488521]
 tile_set = ExtResource("1_hal8a")
 collision_enabled = false
 
-[node name="SolidTiles" type="TileMapLayer" parent="Terrain" unique_id=987886178]
+[node name="SolidTiles" type="TileMapLayer" parent="Terrain" unique_id=469419143]
 tile_map_data = PackedByteArray("AAAVAAcAAAAAAAAAAAAWAAcAAAAAAAAAAAAXAAcAAAAAAAAAAAAYAAcAAAAAAAAAAAAZAAcAAAAAAAAAAAAaAAcAAAAAAAAAAAAbAAcAAAAAAAAAAAAcAAcAAAAAAAAAAAAdAAcAAAAAAAAAAAAeAAcAAAAAAAAAAAAfAAcAAAAAAAAAAAAgAAcAAAAAAAAAAAAAABQAAAAAAAAAAAABABQAAAAAAAAAAAACABQAAAAAAAAAAAADABQAAAAAAAAAAAAEABQAAAAAAAAAAAAFABQAAAAAAAAAAAAGABQAAAAAAAAAAAAHABQAAAAAAAAAAAAIABQAAAAAAAAAAAAJABQAAAAAAAAAAAAKABQAAAAAAAAAAAALABQAAAAAAAAAAAAMABQAAAAAAAAAAAANABQAAAAAAAAAAAAOABQAAAAAAAAAAAAPABQAAAAAAAAAAAAQABQAAAAAAAAAAAARABQAAAAAAAAAAAASABQAAAAAAAAAAAATABQAAAAAAAAAAAAVABQAAAAAAAAAAAAWABQAAAAAAAAAAAAXABQAAAAAAAAAAAAYABQAAAAAAAAAAAAZABQAAAAAAAAAAAAaABQAAAAAAAAAAAAbABQAAAAAAAAAAAAcABQAAAAAAAAAAAAdABQAAAAAAAAAAAAeABQAAAAAAAAAAAAfABQAAAAAAAAAAAAgABQAAAAAAAAAAAAhABQAAAAAAAAAAAAiABQAAAAAAAAAAAAjABQAAAAAAAAAAAAkABQAAAAAAAAAAAAlABQAAAAAAAAAAAAmABQAAAAAAAAAAAAnABQAAAAAAAAAAAAAABUAAAAAAAAAAAABABUAAAAAAAAAAAACABUAAAAAAAAAAAADABUAAAAAAAAAAAAEABUAAAAAAAAAAAAFABUAAAAAAAAAAAAGABUAAAAAAAAAAAAHABUAAAAAAAAAAAAIABUAAAAAAAAAAAAJABUAAAAAAAAAAAAKABUAAAAAAAAAAAALABUAAAAAAAAAAAAMABUAAAAAAAAAAAANABUAAAAAAAAAAAAOABUAAAAAAAAAAAAPABUAAAAAAAAAAAAQABUAAAAAAAAAAAARABUAAAAAAAAAAAASABUAAAAAAAAAAAATABUAAAAAAAAAAAAUABUAAAAAAAAAAAAVABUAAAAAAAAAAAAWABUAAAAAAAAAAAAXABUAAAAAAAAAAAAYABUAAAAAAAAAAAAZABUAAAAAAAAAAAAaABUAAAAAAAAAAAAbABUAAAAAAAAAAAAcABUAAAAAAAAAAAAdABUAAAAAAAAAAAAeABUAAAAAAAAAAAAfABUAAAAAAAAAAAAgABUAAAAAAAAAAAAhABUAAAAAAAAAAAAiABUAAAAAAAAAAAAjABUAAAAAAAAAAAAkABUAAAAAAAAAAAAlABUAAAAAAAAAAAAmABUAAAAAAAAAAAAnABUAAAAAAAAAAAAAABYAAAAAAAAAAAABABYAAAAAAAAAAAACABYAAAAAAAAAAAADABYAAAAAAAAAAAAEABYAAAAAAAAAAAAFABYAAAAAAAAAAAAGABYAAAAAAAAAAAAHABYAAAAAAAAAAAAIABYAAAAAAAAAAAAJABYAAAAAAAAAAAAKABYAAAAAAAAAAAALABYAAAAAAAAAAAAMABYAAAAAAAAAAAANABYAAAAAAAAAAAAOABYAAAAAAAAAAAAPABYAAAAAAAAAAAAQABYAAAAAAAAAAAARABYAAAAAAAAAAAASABYAAAAAAAAAAAATABYAAAAAAAAAAAAUABYAAAAAAAAAAAAVABYAAAAAAAAAAAAWABYAAAAAAAAAAAAXABYAAAAAAAAAAAAYABYAAAAAAAAAAAAZABYAAAAAAAAAAAAaABYAAAAAAAAAAAAbABYAAAAAAAAAAAAcABYAAAAAAAAAAAAdABYAAAAAAAAAAAAeABYAAAAAAAAAAAAfABYAAAAAAAAAAAAgABYAAAAAAAAAAAAhABYAAAAAAAAAAAAiABYAAAAAAAAAAAAjABYAAAAAAAAAAAAkABYAAAAAAAAAAAAlABYAAAAAAAAAAAAmABYAAAAAAAAAAAAnABYAAAAAAAAAAAA=")
 tile_set = ExtResource("1_hal8a")
 
-[node name="DetailTiles" type="TileMapLayer" parent="Terrain" unique_id=1960139276]
+[node name="DetailTiles" type="TileMapLayer" parent="Terrain" unique_id=1774634641]
 tile_set = ExtResource("1_hal8a")
 collision_enabled = false
 
-[node name="GlassTiles" type="TileMapLayer" parent="Terrain" unique_id=108102561]
+[node name="GlassTiles" type="TileMapLayer" parent="Terrain" unique_id=178371315]
 tile_set = ExtResource("1_hal8a")
 collision_enabled = false
 
-[node name="VisionBlockTiles" type="TileMapLayer" parent="Terrain" unique_id=453055260]
+[node name="VisionBlockTiles" type="TileMapLayer" parent="Terrain" unique_id=695123272]
 tile_set = ExtResource("1_hal8a")
 collision_enabled = false
 
-[node name="MarkerTiles" type="TileMapLayer" parent="Terrain" unique_id=1688774903]
+[node name="MarkerTiles" type="TileMapLayer" parent="Terrain" unique_id=54766030]
 tile_set = ExtResource("1_hal8a")
 collision_enabled = false
 
-[node name="CrumbleTiles" type="TileMapLayer" parent="Terrain" unique_id=958368691]
+[node name="CrumbleTiles" type="TileMapLayer" parent="Terrain" unique_id=1375348587]
 tile_set = ExtResource("1_hal8a")
 collision_enabled = false
 
-[node name="CrumbleOneWayTiles" type="TileMapLayer" parent="Terrain" unique_id=950217707]
+[node name="CrumbleOneWayTiles" type="TileMapLayer" parent="Terrain" unique_id=1165683312]
 tile_set = ExtResource("1_hal8a")
 collision_enabled = false
 
-[node name="LadderZone" parent="." unique_id=526707961 instance=ExtResource("2_s48io")]
+[node name="LadderZone" type="Area2D" parent="." unique_id=1611024454 instance=ExtResource("2_s48io")]
 position = Vector2(164, 108)
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("3_lm7l1")

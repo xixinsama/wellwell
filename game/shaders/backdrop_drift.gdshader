@@ -26,6 +26,9 @@ uniform float vignette : hint_range(0.0, 1.5) = 0.22;
 // art with banded, stepped colour instead of a smooth blurred photo.
 uniform float dither_strength : hint_range(0.0, 1.0) = 0.75;
 uniform float dither_levels : hint_range(2.0, 32.0) = 5.0;
+// Scroll of one wide-room layer against the world, in source pixels. Zero for a
+// one-screen room, and then the plate samples the same texels it always did.
+uniform vec2 parallax_offset = vec2(0.0);
 
 float bayer4(vec2 p) {
 	vec2 q = floor(mod(p, 4.0));
@@ -45,6 +48,14 @@ void fragment() {
 	float detail = sin(phase * 2.31 - TIME * sway_speed * 2.7 * 6.2831853) * 0.55;
 
 	vec2 uv = UV;
+	// Parallax first, before any sampling. The layer is shifted by
+	// `parallax_offset` source pixels against the world; the sample coordinate
+	// moves the other way, hence the minus. Wrapping is skipped while the offset
+	// is zero so the one-screen plate (no region, no repeat) samples exactly the
+	// texels it always did, clamp-and-all at its edges.
+	if (parallax_offset != vec2(0.0)) {
+		uv = fract(uv - parallax_offset * TEXTURE_PIXEL_SIZE);
+	}
 	uv.x += (fine + detail) * sway_amount * TEXTURE_PIXEL_SIZE.x;
 
 	// gaussian soften: centre + two rings of eight taps

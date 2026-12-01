@@ -1,134 +1,113 @@
 extends Control
-## The reading popup: a rounded panel with a tail that points at the world object
-## that opened it.
+## Reading popup for notes, built from the same proven structure as the interaction
+## prompt: a PanelContainer with a rounded StyleBoxFlat holding a Label, plus a
+## small polygon tail that points at the world object.
 ##
-## The panel is drawn, not nine-sliced, so the tail can point anywhere along the
-## bottom edge and the corner radius stays crisp at any scale. Text uses JetBrains
-## Mono for latin and falls back to the serif CJK face for Chinese.
+## It lives in the HUD, outside the gameplay SubViewport, so the world camera never
+## scales or clips it. The note hands it a *screen* point; the popup converts that
+## into its own space, keeps itself inside the window and flips the tail when there
+## is no room above.
 
 const LATIN_FONT := "res://assets/fonts/JetBrainsMono-Regular.ttf"
 const CJK_FONT := "res://assets/fonts/SourceHanSerifCN-Regular-1.otf"
+const GROUP := &"note_popup"
 
-const PADDING := Vector2(10.0, 8.0)
-const CORNER_RADIUS := 6.0
-const TAIL_WIDTH := 9.0
-const TAIL_HEIGHT := 7.0
-const MAX_WIDTH := 168.0
-const MIN_WIDTH := 52.0
-const FADE_SECONDS := 0.14
+const MAX_WIDTH := 220.0
+const MIN_WIDTH := 84.0
+const GAP := 7.0
+const SCREEN_MARGIN := 8.0
 
-const PANEL_COLOR := Color(0.043, 0.09, 0.11, 0.94)
-const BORDER_COLOR := Color(0.44, 0.86, 0.79, 0.95)
-const INNER_GLOW := Color(0.35, 0.95, 0.85, 0.14)
-const TEXT_COLOR := Color(0.93, 0.97, 0.96, 1.0)
+@onready var _bubble: PanelContainer = %Bubble
+@onready var _text: Label = %Text
+@onready var _tail: Polygon2D = get_node_or_null("Tail")
 
-var _label: Label
-var _panel := Rect2()
-var _tail_x := 0.0
-var _fade := 0.0
-var _text := ""
+var _body := ""
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	set_process(false)
 	visible = false
-	_label = Label.new()
-	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_label.add_theme_color_override("font_color", TEXT_COLOR)
-	_label.add_theme_font_size_override("font_size", 9)
-	_label.add_theme_font_override("font", _ui_font())
-	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_label)
+	_apply_font()
 
 
-## Show [param text] above the world point [param anchor] (a canvas position).
-func show_note(text: String, anchor: Vector2) -> void:
-	_text = text
+## Show [param text] with the tail pointing at [param screen_point].
+func open(text: String, screen_point: Vector2) -> void:
+	_body = text
+	_text.text = text
+	_text.add_theme_font_size_override("font_size", 12)
 	visible = true
-	modulate.a = 0.0
-	_layout(anchor)
-	set_process(true)
-	var tween := create_tween()
-	tween.tween_property(self, "modulate:a", 1.0, FADE_SECONDS)
+	modulate.a = 1.0
+	_layout(screen_point)
 
 
-func hide_note() -> void:
-	if not visible:
-		return
-	var tween := create_tween()
-	tween.tween_property(self, "modulate:a", 0.0, FADE_SECONDS)
-	tween.tween_callback(func() -> void: visible = false)
+func close() -> void:
+	visible = false
 
 
 func is_open() -> bool:
 	return visible
 
 
-func get_note_text() -> String:
-	return _text
+func get_text() -> String:
+	return _body
 
 
-func _layout(anchor: Vector2) -> void:
-	_label.add_theme_font_size_override("font_size", 9)
-	var text_width := minf(MAX_WIDTH, _label.get_theme_font("font").get_string_size(
-		_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 9
-	).x)
-	text_width = maxf(MIN_WIDTH, text_width)
-	_label.size = Vector2(text_width, 0.0)
-	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_label.custom_minimum_size = Vector2(text_width, 0.0)
-	_label.size = Vector2(text_width, _label.get_combined_minimum_size().y)
-	var panel_size := _label.get_combined_minimum_size() + PADDING * 2.0
-	panel_size.x = maxf(MIN_WIDTH, panel_size.x)
-	var origin := anchor - Vector2(panel_size.x * 0.5, panel_size.y + TAIL_HEIGHT + 4.0)
-	_panel = Rect2(origin, panel_size)
-	_label.position = origin + PADDING
-	_tail_x = clampf(anchor.x, origin.x + CORNER_RADIUS + TAIL_WIDTH, origin.x + panel_size.x - CORNER_RADIUS)
-	queue_redraw()
+func get_panel_rect() -> Rect2:
+	if _bubble == null:
+		return Rect2()
+	return _bubble.get_global_rect()
 
 
-func _draw() -> void:
-	if _panel.size.x <= 0.0:
-		return
-	var style := StyleBoxFlat.new()
-	style.bg_color = PANEL_COLOR
-	style.border_color = BORDER_COLOR
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(int(CORNER_RADIUS))
-	style.shadow_color = INNER_GLOW
-	style.shadow_size = 3
-	style.anti_aliasing = true
-	draw_style_box(style, _panel)
-	var bottom := _panel.position.y + _panel.size.y
-	draw_colored_polygon(
-		PackedVector2Array([
-			Vector2(_tail_x - TAIL_WIDTH * 0.5, bottom - 1.0),
-			Vector2(_tail_x + TAIL_WIDTH * 0.5, bottom - 1.0),
-			Vector2(_tail_x, bottom + TAIL_HEIGHT),
-		]),
-		PANEL_COLOR
-	)
-	draw_line(
-		Vector2(_tail_x - TAIL_WIDTH * 0.5, bottom - 1.0),
-		Vector2(_tail_x, bottom + TAIL_HEIGHT),
-		BORDER_COLOR,
-		1.0
-	)
-	draw_line(
-		Vector2(_tail_x + TAIL_WIDTH * 0.5, bottom - 1.0),
-		Vector2(_tail_x, bottom + TAIL_HEIGHT),
-		BORDER_COLOR,
-		1.0
-	)
-
-
-func _ui_font() -> Font:
-	var latin := load(LATIN_FONT) as Font
+func _apply_font() -> void:
+	# The CJK face carries latin glyphs too, so it renders both without relying on
+	# Font.fallbacks (which was silently dropping the Chinese glyphs here).
 	var cjk := load(CJK_FONT) as Font
-	if latin == null:
-		return null
+	if cjk == null:
+		cjk = load(LATIN_FONT) as Font
 	if cjk != null:
-		var fallbacks: Array[Font] = [cjk]
-		latin.set("fallbacks", fallbacks)
-	return latin
+		_text.add_theme_font_override("font", cjk)
+
+
+func _layout(screen_point: Vector2) -> void:
+	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_text.custom_minimum_size = Vector2(MIN_WIDTH, 0.0)
+	_text.size = Vector2(MIN_WIDTH, 0.0)
+	_bubble.reset_size()
+	var natural := _bubble.get_combined_minimum_size()
+	var width := clampf(natural.x, MIN_WIDTH, MAX_WIDTH)
+	_bubble.size = Vector2(width, natural.y)
+	_bubble.reset_size()
+	var local := _to_local(screen_point)
+	var screen := Rect2(Vector2.ZERO, get_viewport_rect().size).grow(-SCREEN_MARGIN)
+	var panel_size := _bubble.get_combined_minimum_size()
+	panel_size.x = clampf(panel_size.x, MIN_WIDTH, minf(MAX_WIDTH, screen.size.x))
+	_bubble.size = panel_size
+	var above := local.y - panel_size.y - GAP - 8.0
+	var bubble_position := Vector2(local.x - panel_size.x * 0.5, above)
+	if above < screen.position.y:
+		bubble_position.y = local.y + GAP + 8.0
+	bubble_position.x = clampf(
+		bubble_position.x, screen.position.x, screen.end.x - panel_size.x
+	)
+	bubble_position.y = clampf(
+		bubble_position.y, screen.position.y, screen.end.y - panel_size.y
+	)
+	_bubble.position = bubble_position.round()
+	if _tail != null:
+		_tail.visible = true
+		var bottom := bubble_position.y + panel_size.y
+		var tip_x := clampf(
+			local.x, bubble_position.x + 7.0, bubble_position.x + panel_size.x - 7.0
+		)
+		if bubble_position.y > local.y:
+			_tail.position = Vector2(tip_x, bubble_position.y)
+			_tail.rotation = PI
+		else:
+			_tail.position = Vector2(tip_x, bottom)
+			_tail.rotation = 0.0
+
+
+func _to_local(screen_point: Vector2) -> Vector2:
+	var to_screen := get_viewport().get_screen_transform() * get_global_transform_with_canvas()
+	return to_screen.affine_inverse() * screen_point
