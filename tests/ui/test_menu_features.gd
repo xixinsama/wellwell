@@ -53,6 +53,12 @@ const REQUIRED_TRANSLATION_KEYS: Array[String] = [
 	"COMMON_BACK",
 	"COMMON_CONFIRM",
 	"COMMON_CANCEL",
+	"PAUSE_TITLE",
+	"PAUSE_HINT",
+	"PAUSE_RESUME",
+	"PAUSE_SETTINGS",
+	"PAUSE_MAIN_MENU",
+	"PAUSE_QUIT",
 ]
 
 func run() -> Array[String]:

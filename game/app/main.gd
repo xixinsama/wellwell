@@ -18,11 +18,15 @@ var _map_markers: MarkerRegistry
 @onready var viewport_container: SubViewportContainer = $SubViewportContainer
 @onready var sub_viewport: SubViewport = $SubViewportContainer/SubViewport
 @onready var interaction_prompt: InteractionPrompt = $HUD/InteractionPrompt
+@onready var pause_menu: PauseMenu = $HUD/PauseMenu
 
 
 func _ready() -> void:
 	get_viewport().size_changed.connect(setup_viewport_scale)
 	setup_viewport_scale()
+
+	if pause_menu != null and not pause_menu.return_to_menu_requested.is_connected(_on_return_to_menu_requested):
+		pause_menu.return_to_menu_requested.connect(_on_return_to_menu_requested)
 
 	Globals.SVC = viewport_container
 	var world_root := sub_viewport.get_node_or_null("WorldRoot") as WorldSession
@@ -48,6 +52,13 @@ func _ready() -> void:
 	world_root.bind_settings_source(GlobalSettings)
 	if not world_root.world_ready.is_connected(_on_world_ready):
 		world_root.world_ready.connect(_on_world_ready)
+
+
+## The pause menu has already committed the slot. Rebuilding the app shell is the
+## cleanest way back to the title menu: the world, the map model and every HUD
+## screen come back in their boot state, so no session leaks into the next game.
+func _on_return_to_menu_requested() -> void:
+	get_tree().reload_current_scene()
 
 
 func _register_room_extension(world_root: WorldSession, extension: Node) -> void:

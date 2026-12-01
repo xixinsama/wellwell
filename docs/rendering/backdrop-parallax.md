@@ -48,7 +48,8 @@ shader 里是 `uv = fract(uv - parallax_offset * TEXTURE_PIXEL_SIZE)`：采样�
 
 ## 实测数字（Vulkan 真渲染，640×184 房间，117,760 px）
 
-相机推到房间右边缘（`camera_center = (480, 92)`），offset 取 `layer_offset()` 的返回值：
+相机推到房间右边缘（`camera_center = (800, 92)`，2x1 房间可动范围的右端），offset 取
+`layer_offset()` 的返回值：
 
 - 三层 offset = `(0,0) / (64,0) / (104,0)`；相机再右移 32 px 后 = `(0,0) / (77,0) / (125,0)`。
 - 只加 `BackdropHazeNear`：相对只有基底时 **88.93% 像素变化**（平均通道差 0.0395）。

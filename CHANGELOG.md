@@ -184,6 +184,17 @@ All notable Platformer Kit changes are recorded here. The project follows Semant
 
 ### Fixed
 
+- The room camera drifted one or two pixels inside a one-chunk room. It measured
+  its own slack from the gameplay `SubViewport` (322x182) instead of the safe
+  320x180 frame, and it decided "one screen" by comparing the room rect against
+  320x180 — but a room rect is 8 px cell-snapped, so a one-chunk room is 320x184
+  on an even chunk row and 320x176 on an odd one. Every even-row one-chunk room
+  therefore took the multi-screen path and spent the SubViewport's 2 px bleed
+  border on camera travel (`y` landed on 91 / 92 / 93 instead of a fixed centre).
+  `PixelCamera2D` now composes `frame_size` (the safe frame, never the viewport)
+  and derives its page count from the room's chunk span: a one-chunk room is
+  locked to the room's content centre, and an n-chunk room pans exactly
+  `(n - 1)` chunks, so a 2x1 room moves 480 -> 800 and a 1x2 room 90 -> 270.
 - The drone forgot where it was parked, or came back at the wrong spot, for three
   separate reasons: every room change re-read the save and dragged the drone back
   to the last written position; activating a save slot commits the snapshot

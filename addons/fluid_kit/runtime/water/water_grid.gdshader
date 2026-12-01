@@ -20,6 +20,16 @@ render_mode blend_mix;
 // not from the raw texel grid: a pool surface is a continuous line and a falling
 // stream gets soft diagonal edges instead of a staircase of whole cells. That is
 // what makes a 4 px or 8 px simulation read as smooth water.
+//
+// The same shader is built twice by WaterGrid: `overlay_pass = 0` is the body
+// behind the hero (z 1), `overlay_pass = 1` is the submerged overlay in front of
+// everything below the surface (z 11). Both use this file's surface computation,
+// so the waterline the hero crosses is exactly the line the body draws.
+//
+// The painted look (depth bands, caustic web, sparkles, motes) lives in
+// water_look.gdshaderinc and is shared with WaterField and StaticWater.
+
+#include "res://addons/fluid_kit/runtime/water/water_look.gdshaderinc"
 
 uniform sampler2D grid_texture : filter_nearest, repeat_disable;
 uniform vec2 field_origin = vec2(0.0, 0.0);
@@ -29,10 +39,17 @@ uniform float cell_pixels = 8.0;
 uniform float depth_scale = 90.0;
 
 uniform vec4 shallow_color : source_color = vec4(0.24, 0.66, 0.95, 0.72);
+uniform vec4 mid_color : source_color = vec4(0.16, 0.48, 0.86, 0.82);
 uniform vec4 deep_color : source_color = vec4(0.04, 0.16, 0.42, 0.92);
+uniform vec4 abyss_color : source_color = vec4(0.03, 0.12, 0.32, 0.96);
 uniform vec4 crest_color : source_color = vec4(0.85, 0.97, 1.0, 0.95);
 uniform vec4 foam_color : source_color = vec4(0.96, 1.0, 1.0, 0.9);
+uniform vec4 caustic_color : source_color = vec4(0.72, 0.93, 1.0, 1.0);
 uniform float caustic_strength = 0.14;
+// 0 = the body behind the hero, 1 = the submerged overlay in front of him.
+uniform float overlay_pass = 0.0;
+uniform vec4 overlay_shallow : source_color = vec4(0.22, 0.58, 0.86, 0.34);
+uniform vec4 overlay_deep : source_color = vec4(0.05, 0.20, 0.46, 0.58);
 // Impact ripples: xy = impact point, z = age in seconds, w = strength.
 uniform vec4 ripple_0 = vec4(0.0);
 uniform vec4 ripple_1 = vec4(0.0);
@@ -79,28 +96,13 @@ uniform float layer_front_lift = 0.55;
 
 // Room light map (see LightField). The surface mirrors the light that reaches it:
 // a bright band right under the surface plus a drifting sparkle, so a lantern
-// next to a pool shows up in the water.
+// next to a pool shows up in the water. `light_ready` is 0 until a room hands a
+// map over (an unbound sampler reads as white, which would flood the tint).
 uniform sampler2D light_tex : filter_nearest, repeat_disable;
 uniform vec2 light_pixels = vec2(320.0, 180.0);
 uniform float light_gain = 1.0;
+uniform float light_ready = 0.0;
 uniform float reflection_strength = 0.8;
-
-float hash21(vec2 p) {
-	p = fract(p * vec2(123.34, 456.21));
-	p += dot(p, p + 45.32);
-	return fract(p.x * p.y);
-}
-
-float value_noise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	float a = hash21(i);
-	float b = hash21(i + vec2(1.0, 0.0));
-	float c = hash21(i + vec2(0.0, 1.0));
-	float d = hash21(i + vec2(1.0, 1.0));
-	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
-}
 
 vec4 cell_at(vec2 index) {
 	vec2 clamped = clamp(index, vec2(0.0), grid_size - vec2(1.0));
@@ -254,60 +256,124 @@ void fragment() {
 		float front_draw = clamp(front_top, 0.0, cell_pixels);
 		if (y_local >= front_draw) {
 			float below_surface = y_local - water_top;
+			// Depth below the real surface: G is how much water sits above this
+			// cell, so this stays continuous across cells. A cell-local depth would
+			// restart the bands (and every surface effect) once per cell.
 			float depth = cell.g * depth_scale + below_surface;
 			float t = clamp(depth / depth_scale, 0.0, 1.0);
-			vec3 color = mix(shallow_color.rgb, deep_color.rgb, smoothstep(0.0, 0.9, t));
-			float alpha = mix(shallow_color.a, deep_color.a, t);
-			if (depth < 1.0) {
-				// One pixel of crest: the brightest part of the surface. It follows
-				// the surface of a pool and the top of a falling stream alike.
-				color = crest_color.rgb;
-				alpha = crest_color.a;
-			} else {
-				float motion = cell.b;
-				float edge = 1.0 - smoothstep(1.0, 2.5, depth);
-				float streak = value_noise(vec2(world.x * 0.8, world.y * 0.22 + TIME * 7.0));
-				float foam = clamp(edge * 0.35 + motion * (0.12 + streak * 0.3), 0.0, 1.0);
-				if (foam > 0.02 && hash21(floor(world)) < foam * 0.7) {
-					color = foam_color.rgb;
-					alpha = foam_color.a;
+			vec2 pixel = floor(world);
+			float lit = light_ready > 0.5 ? light_at(world) : 1.0;
+			// Only the top cell of a column owns the visible surface: the cells
+			// below it are full of water, and a crest drawn at their own top would
+			// stripe the body once per cell - a 4 px shutter instead of a pool.
+			bool surface_cell = cell.g < 0.002;
+
+			if (overlay_pass > 0.5) {
+				// Submerged overlay: everything below the surface is seen through
+				// the water in front of it, the hero included.
+				float shade = mix(0.45, 1.0, lit);
+				vec4 tint = wl_overlay_color(depth, t, lit, overlay_shallow, overlay_deep);
+				if (surface_cell && y_local < water_top) {
+					// The raised lip of the nearest surface: the band the hero's
+					// chest crosses. It stays dense so the crossing reads over a
+					// sprite, and follows the room light because this pass draws
+					// after the light pass.
+					tint = vec4(mix(foam_color.rgb, crest_color.rgb, 0.35) * shade, 0.72);
+				} else if (surface_cell && below_surface < 1.0) {
+					tint = vec4(crest_color.rgb * shade, 0.88);
 				} else {
-					float caustic = sin(world.x * 0.55 + TIME * 1.1) * sin(world.y * 0.85 - TIME * 0.7);
-					color += clamp(caustic, 0.0, 1.0) * caustic_strength * (1.0 - t * 0.5);
-				}
-			}
-			// Multi-layer depth: the band above the simulated surface is the raised
-			// lip of the nearest water (brightest, foamiest), and everything below the
-			// back surface is water seen through all three layers (darker, less
-			// saturated). Each layer runs the wave with its own delay, so the three
-			// bands wave out of phase instead of moving as one line.
-			if (layer_band == 0.0) {
-				color = mix(color, foam_color.rgb, layer_front_lift);
-				alpha = mix(alpha, foam_color.a, layer_front_lift);
-			} else if (layer_band == 2.0) {
-				color = mix(color, deep_color.rgb, layer_back_shade);
-			}
-			// Reflection: a *surface* highlight, not a glow filling the body. The
-			// crest pixel takes the light, then a couple of hard rows under it,
-			// thinning out with depth and scattered per pixel, so it stays pixel
-			// art instead of a smooth gradient inside the rectangle.
-			float lit = light_at(world);
-			if (lit > 0.02) {
-				float level = clamp(lit * reflection_strength, 0.0, 1.0);
-				if (below_surface < 1.0) {
-					color = mix(color, crest_color.rgb, clamp(level * 1.7, 0.0, 1.0));
-				} else {
-					float rows = floor(below_surface);
-					float reach = 1.0 + level * 3.0;
-					float fall = clamp(1.0 - (rows - 1.0) / reach, 0.0, 1.0);
-					float stepped = floor(fall * 3.0 + 0.5) / 3.0;
-					if (hash21(floor(world)) < stepped * level) {
-						color = mix(color, crest_color.rgb, 0.7 * level);
+					// The caustic web runs over submerged sprites too: the hero is
+					// lit by the water, not only tinted by it.
+					float web = wl_caustic(world, TIME);
+					if (web > 0.45 && depth > 2.0) {
+						float gain = caustic_strength * 2.6 * clamp(1.0 - t, 0.0, 1.0);
+						tint.rgb = mix(tint.rgb, caustic_color.rgb * shade,
+							gain * (0.35 + 0.65 * lit));
+						tint.a = min(tint.a + gain * 0.5, 0.8);
 					}
 				}
-				alpha = clamp(alpha + level * 0.12, 0.0, 1.0);
+				result = tint;
+			} else {
+				// Body: flat depth bands with a dithered seam, so the water reads
+				// as layers instead of a vertical gradient.
+				vec4 band = wl_band_color(depth, pixel,
+					shallow_color, mid_color, deep_color, abyss_color);
+				vec3 color = band.rgb;
+				float alpha = band.a;
+				if (surface_cell && below_surface < 1.0) {
+					// One pixel of crest: the brightest part of the surface. It
+					// follows the surface of a pool and the top of a falling stream
+					// alike.
+					color = crest_color.rgb;
+					alpha = crest_color.a;
+				} else {
+					// The pixel under the waterline catches the room light.
+					if (surface_cell && below_surface < 2.0) {
+						color = mix(color, caustic_color.rgb, 0.22 * (0.35 + 0.65 * lit));
+					}
+					float web = wl_caustic(world, TIME);
+					float fade = clamp(1.0 - t * 1.3, 0.0, 1.0);
+					if (web > 0.35) {
+						color = mix(color, caustic_color.rgb,
+							caustic_strength * 1.9 * fade * (0.3 + 0.7 * lit));
+					}
+					if (surface_cell && below_surface < 4.0 && wl_sparkle(world, TIME) > 0.5) {
+						color = mix(color, crest_color.rgb, 0.45 + 0.45 * lit);
+						alpha = max(alpha, crest_color.a * 0.8);
+					}
+					if (t > 0.5 && wl_mote(world, TIME) > 0.5) {
+						color = mix(color, caustic_color.rgb, 0.3 * lit);
+					}
+					// Foam where the cell is moving: a falling column, a spill or
+					// an impact. A still pool stays clean.
+					float motion = cell.b;
+					float foam_edge = surface_cell
+						? 1.0 - smoothstep(1.0, 2.5, below_surface) : 0.0;
+					float streak = wl_noise(vec2(world.x * 0.8, world.y * 0.22 + TIME * 7.0));
+					float foam = clamp(foam_edge * 0.22 + motion * (0.12 + streak * 0.3), 0.0, 1.0);
+					if (foam > 0.02 && wl_hash(pixel) < foam * 0.7) {
+						color = foam_color.rgb;
+						alpha = foam_color.a;
+					}
+					// Water behind the back surface is seen through all three layers.
+					if (layer_band == 2.0) {
+						color = mix(color, abyss_color.rgb, layer_back_shade);
+					} else if (layer_band == 0.0) {
+						color = mix(color, foam_color.rgb, layer_front_lift);
+						alpha = mix(alpha, foam_color.a, layer_front_lift);
+					}
+					// Contact edge: one pixel of darker water against a wall, a cell
+					// edge and the floor. That pixel is what gives the water thickness.
+					float shade = 1.0;
+					if ((local.x - index.x) * cell_pixels < 1.0 && left.a < 0.75) {
+						shade = 0.84;
+					}
+					if ((1.0 - (local.x - index.x)) * cell_pixels < 1.0 && right.a < 0.75) {
+						shade = 0.84;
+					}
+					vec4 below_cell = cell_at(index + vec2(0.0, 1.0));
+					if (below_cell.a < 0.75 && cell_pixels - y_local < 1.0) {
+						shade = min(shade, 0.88);
+					}
+					color *= shade;
+					// Reflection: a *surface* highlight, not a glow filling the body.
+					// The crest pixel takes the light, then a couple of hard rows under
+					// it, thinning out with depth and scattered per pixel, so it stays
+					// pixel art instead of a smooth gradient inside the rectangle.
+					if (lit > 0.02 && surface_cell) {
+						float level = clamp(lit * reflection_strength, 0.0, 1.0);
+						float rows = floor(below_surface);
+						float reach = 1.0 + level * 3.0;
+						float fall = clamp(1.0 - (rows - 1.0) / reach, 0.0, 1.0);
+						float stepped = floor(fall * 3.0 + 0.5) / 3.0;
+						if (wl_hash(pixel) < stepped * level) {
+							color = mix(color, crest_color.rgb, 0.7 * level);
+						}
+						alpha = clamp(alpha + level * 0.12, 0.0, 1.0);
+					}
+				}
+				result = vec4(color, alpha);
 			}
-			result = vec4(color, alpha);
 		}
 	}
 	COLOR = result;

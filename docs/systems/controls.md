@@ -12,6 +12,21 @@
   it. A short tap switches between the player and a drone that is out in the same
   room, and still opens doors and switches when one is in reach. See
   [drone](drone.md).
+- Esc: pause menu.
+
+## Pause menu
+
+`scenes/ui/pause_menu.tscn` sits in `main.tscn`'s HUD, outside the gameplay
+SubViewport. Esc (the built-in `ui_cancel` action, so gamepad B works too) opens
+it during play: **Resume**, **Settings**, **Return to Title**, **Quit Game**.
+
+It freezes the world and restores the pause state it found on resume, so it never
+unpauses a game that another screen froze. It declines to open while the title
+menu, settings, the map or the collection screen is up, which keeps Esc meaning
+"close this screen" there. Returning to the title and quitting both commit the
+active save slot first; returning to the title rebuilds the app shell so the next
+game starts from a clean state.
+
 
 ## Gamepad
 

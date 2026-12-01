@@ -16,6 +16,7 @@ var _settings_menu: Control
 var _save_manager_override: Node
 var _game_root_override: Node
 var _pending_slot := 0
+var _settings_from_home := false
 
 func _ready() -> void:
     process_mode = Node.PROCESS_MODE_ALWAYS
@@ -73,10 +74,16 @@ func _back_to_slots() -> void:
 func _open_settings() -> void:
     if _settings_menu == null:
         return
+    _settings_from_home = true
     hide()
     _settings_menu.open_menu()
 
 func _close_settings() -> void:
+    # The pause menu opens the same settings window over a running game; only the
+    # home screen owns the title it came from.
+    if not _settings_from_home:
+        return
+    _settings_from_home = false
     show()
     _show_home()
 

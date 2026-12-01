@@ -94,6 +94,12 @@ COMMON_CONFIRM,Confirm,确认
 COMMON_CANCEL,Cancel,取消
 COMMON_ON,On,开
 COMMON_OFF,Off,关
+PAUSE_TITLE,Paused,暂停
+PAUSE_HINT,Esc to resume,按 Esc 继续
+PAUSE_RESUME,Resume,继续游戏
+PAUSE_SETTINGS,Settings,设置
+PAUSE_MAIN_MENU,Return to Title,返回主菜单
+PAUSE_QUIT,Quit Game,退出游戏
 SLOT_START_FAILED,Could not start this save.,无法启动此存档。
 WORLD_SELECT_TITLE,Select Map,选择地图
 WORLD_SELECT_SUBTITLE,Choose a world to enter,选择要进入的世界

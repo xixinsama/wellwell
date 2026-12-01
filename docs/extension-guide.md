@@ -30,11 +30,20 @@ The game uses a 322x182 `SubViewport` while treating 320x180 as the safe design 
 
 The integer scale is calculated from the 320x180 safe frame, not the larger 322x182 viewport. At 1280x720 this gives 4x scale, so the displayed viewport is 1288x728 and is centered at `(-4, -4)`. The outer window clips the hidden safety border.
 
+The border is a rendering margin only — **the camera must never measure itself
+against it**. `PixelCamera2D.frame_size` is the 320x180 safe frame, and the room's
+travel comes from its chunk span: a one-chunk room is locked to the room centre
+(a room rect is cell-snapped to 320x184 / 320x176, so it is never exactly one
+screen), and an n-chunk room pans exactly `(n - 1)` chunks. Reading
+`get_viewport_rect()` here is what the border punishes: it hands a one-screen room
+2 px of slack and the camera drifts while the player walks.
+
 If you change the viewport size, preserve the same idea:
 
 - Decide the safe gameplay size first.
 - Add a small hidden border.
 - Integer-scale the larger viewport.
+- Keep the camera's `frame_size` at the safe size, not the padded viewport.
 - Round the final camera position to source pixels.
 
 ## Runtime Debug Overlay

@@ -30,6 +30,17 @@ const WATER_GROUP := &"water_field"
 const UPLOAD_INTERVAL := 1.0 / 30.0
 ## Depth the render maps to the deepest colour.
 const DEPTH_SCALE := 90.0
+## Draw order: the body sits behind the hero (z 1); the submerged overlay sits in
+## front of him (z 11), the fog and the light passes, and behind the debug
+## overlay (z 120). The body keeps the pool's depth behind the hero, the overlay
+## adds the water between him and the camera.
+const BODY_Z := 1
+const OVERLAY_Z := 11
+## The submerged overlay's tint: weak right under the surface, settling into the
+## deep colour, and faded by the room light because it draws after the light pass.
+const OVERLAY_SHALLOW := Color(0.22, 0.58, 0.86, 0.34)
+const OVERLAY_DEEP := Color(0.05, 0.20, 0.46, 0.58)
+const CAUSTIC_COLOR := Color(0.72, 0.93, 1.0, 1.0)
 
 ## Simulation cell size in pixels. 4 draws a pool surface and a falling stream
 ## that read as smooth once the shader interpolates the height field between cells;
@@ -39,7 +50,9 @@ const DEPTH_SCALE := 90.0
 @export_range(4.0, 30.0, 0.5) var lateral_rate := 24.0
 @export_range(0.2, 1.0, 0.05) var fall_rate := 1.0
 @export var shallow_color := Color(0.24, 0.66, 0.95, 0.72)
+@export var mid_color := Color(0.16, 0.48, 0.86, 0.82)
 @export var deep_color := Color(0.04, 0.16, 0.42, 0.92)
+@export var abyss_color := Color(0.03, 0.12, 0.32, 0.96)
 @export var crest_color := Color(0.85, 0.97, 1.0, 0.95)
 @export var foam_color := Color(0.96, 1.0, 1.0, 0.9)
 @export var caustic_strength := 0.14
@@ -83,6 +96,10 @@ var _solid_tiles: TileMapLayer
 var _player: Node2D
 var _quad: MeshInstance2D
 var _material: ShaderMaterial
+## Same surface, drawn in front of everything below the waterline (OVERLAY_Z):
+## the water between the hero and the camera. Separate material, same shader.
+var _overlay: MeshInstance2D
+var _overlay_material: ShaderMaterial
 ## Room light map (see LightField), for the surface reflection.
 var _light_texture: Texture2D
 var _light_pixels := Vector2i.ZERO
@@ -191,7 +208,11 @@ func clear_room() -> void:
 	if _quad != null:
 		_quad.queue_free()
 		_quad = null
+	if _overlay != null:
+		_overlay.queue_free()
+		_overlay = null
 	_material = null
+	_overlay_material = null
 	_image = null
 	_texture = null
 	_bytes = PackedByteArray()
@@ -395,9 +416,12 @@ func _apply_ripples() -> void:
 			value = Vector4(ripple.x, ripple.y, ripple.z, ripple.w)
 			span = _ripple_span[slot]
 			reach = maxf(RIPPLE_MIN_REACH_CELLS * float(cell_pixels), _reach_of(value, span))
-		_material.set_shader_parameter("ripple_%d" % slot, value)
-		_material.set_shader_parameter("ripple_wall_%d" % slot, span)
-		_material.set_shader_parameter("ripple_reach_%d" % slot, reach)
+		for material: ShaderMaterial in [_material, _overlay_material]:
+			if material == null:
+				continue
+			material.set_shader_parameter("ripple_%d" % slot, value)
+			material.set_shader_parameter("ripple_wall_%d" % slot, span)
+			material.set_shader_parameter("ripple_reach_%d" % slot, reach)
 
 
 func _clear_ripples() -> void:
@@ -625,57 +649,85 @@ func set_light_field(texture: Texture2D, pixels: Vector2i, _origin_pixels: Vecto
 
 
 func _apply_light_field() -> void:
-	if _material == null:
+	for material: ShaderMaterial in [_material, _overlay_material]:
+		_apply_light_field_to(material)
+
+
+func _apply_light_field_to(material: ShaderMaterial) -> void:
+	if material == null:
 		return
-	_material.set_shader_parameter("light_tex", _light_texture)
-	_material.set_shader_parameter("light_pixels", Vector2(_light_pixels))
 	# An unbound sampler reads as white; keep the reflection off until a room
-	# actually hands a light map over.
-	_material.set_shader_parameter(
-		"reflection_strength", water_reflection if _light_texture != null else 0.0
-	)
+	# actually hands a light map over, and tell the overlay it may use the light
+	# term (it multiplies its own alpha by the light, so an unbound map would make
+	# the tint glow at full strength everywhere).
+	var ready := 1.0 if _light_texture != null else 0.0
+	material.set_shader_parameter("light_tex", _light_texture)
+	material.set_shader_parameter("light_pixels", Vector2(_light_pixels))
+	material.set_shader_parameter("light_ready", ready)
+	material.set_shader_parameter("reflection_strength", water_reflection if ready > 0.5 else 0.0)
 
 
 func _build_render(cells: Vector2i) -> void:
-	_material = ShaderMaterial.new()
-	_material.shader = GRID_SHADER
-	_material.set_shader_parameter("field_origin", _room_rect.position)
-	_material.set_shader_parameter("field_size", _room_rect.size)
-	_material.set_shader_parameter("grid_size", Vector2(cells))
-	_material.set_shader_parameter("cell_pixels", float(cell_pixels))
-	_material.set_shader_parameter("depth_scale", DEPTH_SCALE)
-	_material.set_shader_parameter("shallow_color", shallow_color)
-	_material.set_shader_parameter("deep_color", deep_color)
-	_material.set_shader_parameter("crest_color", crest_color)
-	_material.set_shader_parameter("foam_color", foam_color)
-	_material.set_shader_parameter("caustic_strength", caustic_strength)
-	_material.set_shader_parameter("ripple_amplitude", ripple_amplitude)
-	_material.set_shader_parameter("ripple_speed", ripple_speed)
-	_material.set_shader_parameter("ripple_damping", ripple_damping)
-	_material.set_shader_parameter("ripple_limit", maxf(float(cell_pixels), 4.0))
-	WaterRipple.apply_to(_material)
-	_apply_light_field()
-	var quad := MeshInstance2D.new()
-	quad.name = "WaterGridSurface"
-	var mesh := QuadMesh.new()
-	mesh.size = Vector2.ONE
-	quad.mesh = mesh
-	quad.scale = _room_rect.size
-	quad.position = _room_rect.position + _room_rect.size * 0.5
-	quad.z_index = 1
-	quad.material = _material
-	add_child(quad)
-	_quad = quad
-
 	_image = Image.create(cells.x, cells.y, false, Image.FORMAT_RGBA8)
 	_image.fill(Color(0.0, 0.0, 0.0, 0.0))
 	_texture = ImageTexture.create_from_image(_image)
-	_material.set_shader_parameter("grid_texture", _texture)
+	_material = _make_surface_material(cells, 0.0)
+	_overlay_material = _make_surface_material(cells, 1.0)
+	_quad = _make_surface_quad("WaterGridSurface", _material, BODY_Z)
+	# The water in front of the hero: same cell surface, drawn above him.
+	_overlay = _make_surface_quad("WaterGridSurfaceOverlay", _overlay_material, OVERLAY_Z)
 	_bytes.resize(cells.x * cells.y * 4)
 	_bytes.fill(0)
 	# One full build under the "needs texture" flag below: every later upload is
 	# incremental over the wet rect.
 	_update_texture(true)
+
+
+## One surface material: `overlay_pass` picks the body finish (0) or the submerged
+## overlay finish (1) in water_grid.gdshader. The cell surface, ripples and light
+## term are identical in both, so the waterline matches the body's exactly.
+func _make_surface_material(cells: Vector2i, overlay_pass: float) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = GRID_SHADER
+	material.set_shader_parameter("field_origin", _room_rect.position)
+	material.set_shader_parameter("field_size", _room_rect.size)
+	material.set_shader_parameter("grid_size", Vector2(cells))
+	material.set_shader_parameter("cell_pixels", float(cell_pixels))
+	material.set_shader_parameter("depth_scale", DEPTH_SCALE)
+	material.set_shader_parameter("shallow_color", shallow_color)
+	material.set_shader_parameter("mid_color", mid_color)
+	material.set_shader_parameter("deep_color", deep_color)
+	material.set_shader_parameter("abyss_color", abyss_color)
+	material.set_shader_parameter("crest_color", crest_color)
+	material.set_shader_parameter("foam_color", foam_color)
+	material.set_shader_parameter("caustic_color", CAUSTIC_COLOR)
+	material.set_shader_parameter("caustic_strength", caustic_strength)
+	material.set_shader_parameter("ripple_amplitude", ripple_amplitude)
+	material.set_shader_parameter("ripple_speed", ripple_speed)
+	material.set_shader_parameter("ripple_damping", ripple_damping)
+	material.set_shader_parameter("ripple_limit", maxf(float(cell_pixels), 4.0))
+	material.set_shader_parameter("overlay_pass", overlay_pass)
+	material.set_shader_parameter("overlay_shallow", OVERLAY_SHALLOW)
+	material.set_shader_parameter("overlay_deep", OVERLAY_DEEP)
+	WaterRipple.apply_to(material)
+	material.set_shader_parameter("grid_texture", _texture)
+	_apply_light_field_to(material)
+	return material
+
+
+func _make_surface_quad(node_name: String, material: ShaderMaterial, layer_z: int) -> MeshInstance2D:
+	var quad := MeshInstance2D.new()
+	quad.name = node_name
+	var mesh := QuadMesh.new()
+	mesh.size = Vector2.ONE
+	quad.mesh = mesh
+	quad.scale = _room_rect.size
+	quad.position = _room_rect.position + _room_rect.size * 0.5
+	quad.material = material
+	quad.z_as_relative = false
+	quad.z_index = layer_z
+	add_child(quad)
+	return quad
 
 
 ## Rebuilds the cell texture. R is the fill of the cell, G the water depth above

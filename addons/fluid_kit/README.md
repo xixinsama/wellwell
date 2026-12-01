@@ -121,13 +121,41 @@ water_field.get_surface_y_at(world_x)               # for buoyancy
 water_field.is_ready()
 ```
 
+### Two passes: the body and the submerged overlay
+
+The hero draws at z 10, so a single water quad at z 1 is always *behind* him and a
+swimmer looks like he is standing in front of the pool. Every water renderer here
+therefore builds **two quads of the same surface**:
+
+| Pass | z | What it draws |
+| --- | --- | --- |
+| body | 1 | The water itself, behind the hero: depth bands, caustics, foam, ripples. |
+| overlay | 11 | Only what is *below* the surface, in front of the hero: a translucent blue tint that gets stronger with depth, plus the bright waterline (1 px crest + a short foam band above it) that crosses his body. Both passes read the same surface texture and run the same shader, with `overlay_pass` switching the final colour, so the line the hero crosses is exactly the line the body draws. |
+
+The overlay sits above the light pass (z 8), so it cannot rely on being darkened:
+it samples the same room light map itself (`light_ready`), which keeps a dark pool
+from getting a glowing white waterline. A body with no light map (a `StaticWater`
+block placed by itself) runs the overlay at full strength.
+
+The painted look is shared by all three renderers through
+`runtime/water/water_look.gdshaderinc`: four flat depth bands with a dithered
+seam (a smooth ramp reads as a blur at 320x180), a 1 px darker contact edge
+against walls and the floor, a drifting 1-2 px caustic web, one-pixel surface
+sparkles and sparse deep motes. Tune the four palette colours and the overlay
+alpha on the node/script; `tests/world/test_water_rendering.gd` checks that the
+two passes stay welded together (same texture, same shader, same light and ripple
+uniforms).
+
+The overlay's `OVERLAY_Z` is 11: any custom controlled character must stay below
+it, or it will draw in front of the water again.
+
 ### Static water (`StaticWater`)
 
 Place a `StaticWater` node anywhere under `RoomContent/Entities` and that rectangle
 is water: it never falls, never spreads and never spills, so a block can hang in
 mid-air, sit against a wall, or be stacked into stairs. Size comes from
 `size_cells` (8 px cells); the body is drawn by its own shader with an undulating
-surface, a depth gradient and drifting caustics, and animates in the editor too.
+surface, depth bands and drifting caustics, and animates in the editor too.
 
 `WaterGrid` collects the bodies on room entry and answers for them, so
 `is_ready()`, `is_water_at()`, `get_surface_y_at_point()`,

@@ -39,7 +39,7 @@ z 由小到大，就是绘制顺序。`z_index` 对整个画布**全局排序**�
 | 1 | **背景板** `BackdropPlate` | −1 | `game/world/backdrop_field.gd` | 每个房间一张纯色/渐变底板，逐行轻微漂移 + 有序抖动量化，让"空"的背景有空气感 | `shimmer`、`dither_strength`、`dither_levels` | [backdrop-and-dust.md](backdrop-and-dust.md) |
 | 2 | **地形瓦片** `BackTiles` / `SolidTiles` / `DetailTiles` | 0 | `world_terrain_runtime.gd` + 房间烘焙产物 | 背景瓦片（不碰撞、Layer 上 `collision_enabled = false`）、实心瓦片（碰撞 + 挡光 + 挡气 + 挡视线）、细节瓦片（纯装饰，`SolidTiles` 之后画；没有任何系统按名字读它）。注意**梯子放在 `SolidTiles`**，靠图集坐标 `(0,7)` 认，不靠层名 | 图集 `primordial_tileset.tres` | [layers/terrain-tiles.md](layers/terrain-tiles.md) |
 | 3 | **房间实体** `Entities` | 0 | 房间烘焙产物 | 灯、喷口、水盆、迷雾区、传送点 —— 都是"标记 + 少量自绘"（`_draw` 的编辑器图形运行时关闭） | 每个节点的导出参数 | 各自分文档 |
-| 4 | **水** `WaterField` / `WaterGrid` + `WaterGridSurface` | 0 / 1 | `addons/fluid_kit` | 水面 quad + 细胞流体表面（波纹、泡沫、深浅） | `water_*`、`ripple_*` | [water-and-mist.md](../systems/water-and-mist.md) |
+| 4 | **水** `WaterField` / `WaterGrid` + `WaterGridSurface` | 0 / 1 | `addons/fluid_kit` | 水体层：水面 quad + 细胞流体表面（波纹、泡沫、色阶、焦散）；**在玩家身后**，负责水的厚度 | `water_*`、`ripple_*`、四段水色 | [water-and-mist.md](../systems/water-and-mist.md) |
 | 5 | **地形描边** `TerrainHighlight` | 1 | `game/world/terrain_highlight.gd` | 瓦片边缘 1px 的勾边，被光照图门控（暗处不亮） | `edge_alpha`、`lit_gain` | [terrain-highlight.md](../systems/terrain-highlight.md) |
 | 6 | **气体** `Atmosphere/GasLayer` | **5** | `addons/fluid_kit` 的 `atmosphere.gd` + `fog_layer.gdshader` | 一张覆盖整房间的 quad：三层气体密度 → 不透明度/颜色，加细节 tracer、体积自遮挡，最后用蓝噪声阈值量化成 32 级 | `gas_cell_pixels`、`gas_alpha`、`stipple_mode`、`volume_weight` | [layers/gas-layer.md](layers/gas-layer.md) |
 | 7 | **暗部** `LightShade` | **8** | `game/world/light_field.gd` + `light_overlay.gdshader` | 把整帧乘暗到 `ambient + 光图`，带法线浮雕（斜面的受光差） | `ambient`、`relief_strength`、`dither_strength` | [lighting.md](lighting.md) |
@@ -50,10 +50,13 @@ z 由小到大，就是绘制顺序。`z_index` 对整个画布**全局排序**�
 | 12 | **背景瓦片投影** `BackdropTileShadow` | **10** | `game/world/backdrop_shadow.gd` | `BackTiles` 的剪影按主光源方向偏移、模糊，画成"瓦片投在背景板上的影子"；shader 自己把被瓦片盖住的区域挖掉 | `offset_px`、`key_extent`、`fill_erase`、`max_darkness` | [backdrop-and-dust.md](backdrop-and-dust.md) |
 | 13 | **玩家** `Player` | **10** | `scenes/player/` | 角色本体 + 动作特效 | — | `docs/systems/player-effects.md` |
 | 14 | **迷雾** `FogOfWar/FogMask` | **10** | `addons/metroidvania_kit` + `fog_mask.gdshader` | 未探索格子上的雾，边缘长触须、被灯光推开、带聚光灯 | `zone_reveal_*`、`focus_*` | [fog-zones-and-crumble.md](../systems/fog-zones-and-crumble.md) |
-| 15 | **调试** `DebugOverlay/Visualizer` | 120 | `addons/platformer_debug` | 碰撞框、区域、法线调试视图（默认关） | `set_enabled` | [render-pipeline.md](render-pipeline.md) |
-| 16 | **CRT** `CrtOverlay` | CanvasLayer 128 | `game/ui/crt_overlay.gd` + `crt_screen.gdshader` | 扫描线 / 横向椭圆磷光点两种颗粒（视频设置切换），轻微色散（能量归一化，不改变平均亮度） | `GlobalSettings.crt_enabled` | [layers/crt.md](layers/crt.md) |
+| 15 | **水的没入层** `WaterSurfaceOverlay` / `WaterGridSurfaceOverlay` / `StaticWater/Overlay` | **11** | `addons/fluid_kit` | 同一片水的第二遍，只画水面以下：水色压暗、偏蓝，水面线横过身体——玩家"在水里"而不是"在水前" | `overlay_pass`、`overlay_shallow/deep`、`light_ready` | [water-and-mist.md](../systems/water-and-mist.md) |
+| 16 | **调试** `DebugOverlay/Visualizer` | 120 | `addons/platformer_debug` | 碰撞框、区域、法线调试视图（默认关） | `set_enabled` | [render-pipeline.md](render-pipeline.md) |
+| 17 | **CRT** `CrtOverlay` | CanvasLayer 128 | `game/ui/crt_overlay.gd` + `crt_screen.gdshader` | 扫描线 / 横向椭圆磷光点两种颗粒（视频设置切换），轻微色散（能量归一化，不改变平均亮度） | `GlobalSettings.crt_enabled` | [layers/crt.md](layers/crt.md) |
 
-第 15、16 层已经不在世界 SubViewport 里了：120 在世界画布里，CRT 在世界**放大之后**的窗口上。
+第 16、17 层已经不在世界 SubViewport 里了：120 在世界画布里，CRT 在世界**放大之后**的窗口上。
+
+第 15 层是唯一一个"画在玩家前面、却必须自己算光"的层：它排在暗部（8）之后，所以不会被 `LightShade` 乘暗，着色器用同一张光照图自己乘一遍（`light_ready`、光图亮度），否则暗房间里的水面线会是一条发光白线。
 
 ---
 
